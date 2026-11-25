@@ -279,3 +279,21 @@ TEST(Mesher, GivenATetrahedronAndAPointAlongVertexVector_WhenCheckingIfTetContai
     Point checkPoint{0.5, 0.5, 0.5};
     ASSERT_TRUE(tet.contains(checkPoint));
 }
+
+TEST(Mesher, GivenATetrahedronAndAForceVector_WhenDistributingForceVector_ExpectCorrectBarycentricComputed)
+{
+    std::vector<std::shared_ptr<Point>> vertices = {
+        std::make_shared<Point>(Point{0, 0, 0}),
+        std::make_shared<Point>(Point{1, 0, 0}),
+        std::make_shared<Point>(Point{1, 1, 0}),
+        std::make_shared<Point>(Point{1, 1, 1})
+    };
+    Tetrahedron tet{vertices};
+    Point vectorPoint{0.5, 0.5, 0.5};
+    std::vector<double> unaryVector{1, 1, 1};
+    std::map<std::shared_ptr<Point>, std::vector<double>> distributedVectors = tet.get_distributed_vector(vectorPoint, unaryVector);
+    ASSERT_EQ(distributedVectors[vertices[0]], 0.5);
+    ASSERT_EQ(distributedVectors[vertices[1]], 0);
+    ASSERT_EQ(distributedVectors[vertices[2]], 0);
+    ASSERT_EQ(distributedVectors[vertices[3]], 0.5);
+}
