@@ -51,6 +51,17 @@ bool Tetrahedron::contains(Point& point)
     return true;
 }
 
+std::map<std::shared_ptr<Point>, std::vector<double>> Tetrahedron::get_distributed_vector(Point& point, std::vector<double> vector)
+{
+    std::map<std::shared_ptr<Point>, std::vector<double>> distributedVectors;
+    std::vector<double> lambdaVector = compute_barycentric(point);
+    for (int i = 0; i < vertices.size(); i++)
+    {
+        distributedVectors[vertices[i]] = multiply_vector_by_scalar(vector, lambdaVector[i]); 
+    }
+    return distributedVectors;
+}
+
 std::vector<double> Tetrahedron::compute_barycentric(Point& nonVertexPoint)
 {
     Eigen::Matrix3d tetDistanceMatrix;
@@ -72,4 +83,13 @@ std::vector<double> Tetrahedron::compute_barycentric(Point& nonVertexPoint)
 Eigen::Vector3d Tetrahedron::point_to_eigen(Point& point)
 {
     return Eigen::Vector3d(point.x(), point.y(), point.z());
+}
+
+std::vector<double> Tetrahedron::multiply_vector_by_scalar(std::vector<double> vector, double scalar)
+{
+    for (int i = 0; i < vector.size(); i++)
+    {
+        vector[i] = vector[i] * scalar;
+    }
+    return vector;
 }

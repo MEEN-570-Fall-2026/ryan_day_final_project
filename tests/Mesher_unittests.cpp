@@ -292,8 +292,8 @@ TEST(Mesher, GivenATetrahedronAndAForceVector_WhenDistributingForceVector_Expect
     Point vectorPoint{0.5, 0.5, 0.5};
     std::vector<double> unaryVector{1, 1, 1};
     std::map<std::shared_ptr<Point>, std::vector<double>> distributedVectors = tet.get_distributed_vector(vectorPoint, unaryVector);
-    ASSERT_EQ(distributedVectors[vertices[0]], 0.5);
-    ASSERT_EQ(distributedVectors[vertices[1]], 0);
-    ASSERT_EQ(distributedVectors[vertices[2]], 0);
-    ASSERT_EQ(distributedVectors[vertices[3]], 0.5);
+    ASSERT_EQ(distributedVectors[vertices[0]][0], 0.5);
+    ASSERT_EQ(distributedVectors[vertices[1]][0], 0);
+    ASSERT_EQ(distributedVectors[vertices[2]][0], 0);
+    ASSERT_EQ(distributedVectors[vertices[3]][0], 0.5);
 }
