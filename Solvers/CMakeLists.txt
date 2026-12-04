@@ -45,6 +45,7 @@ target_compile_features(Solvers PRIVATE cxx_std_20)
 target_link_libraries(Solvers
     PUBLIC
         Mesher
+        MathHelpers
         Eigen3::Eigen
 )
 

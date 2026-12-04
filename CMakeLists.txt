@@ -63,6 +63,7 @@ add_subdirectory(Solvers)
 add_subdirectory(VTKSceneRenderer)
 add_subdirectory(Interpreter)
 add_subdirectory(Exceptions)
+add_subdirectory(MathHelpers)
 
 
 target_compile_definitions(tests PRIVATE

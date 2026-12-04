@@ -4,6 +4,7 @@
 Tetrahedron::Tetrahedron(std::vector<PointPtr> vertices) : vertices{vertices}
 {
     set_vertex_connections();
+    volume = compute_volume();
 }
 
 void Tetrahedron::set_vertex_connections()
@@ -38,6 +39,9 @@ std::vector<std::shared_ptr<Point>> Tetrahedron::get_vertices() const
     return vertices;
 }
 
-
+double Tetrahedron::compute_volume()
+{
+    return 0;
+}
 
 
