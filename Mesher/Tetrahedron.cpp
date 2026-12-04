@@ -20,7 +20,6 @@ void Tetrahedron::set_vertex_connections()
                 vertexConnections[i].push_back(j);
             }
         }
-        
     }
 }
 

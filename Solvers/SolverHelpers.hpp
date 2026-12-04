@@ -15,6 +15,7 @@ namespace SolverHelpers {
     Eigen::Matrix3d compute_tet_inverse_jacobain_transpose(Tetrahedron& tet);
     Eigen::Matrix<double, 6, 12> compute_strain_displacement_matrix(Tetrahedron& tet);
     Eigen::Matrix<double, 12, 12> compute_element_stiffness_matrix(Tetrahedron& tet, IsotropicMaterial& material);
+    std::array<int, 12> compute_global_3_degrees_of_freedom_array(Mesh& mesh, Tetrahedron& tet);
 };
 
 #endif
