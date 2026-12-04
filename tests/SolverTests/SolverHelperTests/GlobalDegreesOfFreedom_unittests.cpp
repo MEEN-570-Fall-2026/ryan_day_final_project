@@ -51,10 +51,10 @@ TEST(GlobalDegreesOfFreedom,
    }};
 
    const std::array<int, 12> expected{
-       21, 22, 23,  // node 7
-       0,  1,  2,   // node 0
-       12, 13, 14,  // node 4
-       6,  7,  8    // node 2
+       21, 22, 23, 
+       0,  1,  2,   
+       12, 13, 14,  
+       6,  7,  8    
    };
 
    EXPECT_EQ(
@@ -76,9 +76,9 @@ TEST(GlobalDegreesOfFreedom,
    const auto dofs =
        SolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tet);
 
-   EXPECT_EQ(dofs[0], 21);  // node 7 x
-   EXPECT_EQ(dofs[1], 22);  // node 7 y
-   EXPECT_EQ(dofs[2], 23);  // node 7 z, highest global DOF in this mesh
+   EXPECT_EQ(dofs[0], 21); 
+   EXPECT_EQ(dofs[1], 22);  
+   EXPECT_EQ(dofs[2], 23); 
 }
 
 TEST(GlobalDegreesOfFreedom,
@@ -96,4 +96,45 @@ TEST(GlobalDegreesOfFreedom,
        SolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tet),
        std::out_of_range
    );
+}
+
+TEST(PointIndexLookup, GivenMeshPointCloud_WhenLookingUpEachPoint_ExpectItsCloudIndex)
+{
+   auto mesh = make_unit_cube_mesh();
+   const auto& nodes = mesh->get_point_cloud();
+
+   ASSERT_EQ(nodes.size(), 8);
+
+   for (std::size_t i = 0; i < nodes.size(); ++i)
+   {
+       auto node = nodes[i];
+       EXPECT_EQ(mesh->lookup_point_index(node), static_cast<int>(i));
+   }
+}
+
+TEST(GlobalDegreesOfFreedom, GivenTwoTetrahedraSharingNodes_WhenComputingGlobalDofs_ExpectSharedNodesToMatch)
+{
+   auto mesh = make_unit_cube_mesh();
+   const auto& nodes = mesh->get_point_cloud();
+
+   Tetrahedron tetA{std::vector<std::shared_ptr<Point>>{
+       nodes[0], nodes[1], nodes[2], nodes[4]
+   }};
+
+   Tetrahedron tetB{std::vector<std::shared_ptr<Point>>{
+       nodes[7], nodes[4], nodes[1], nodes[2]
+   }};
+
+   const auto dofsA = SolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tetA);
+   const auto dofsB = SolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tetB);
+
+   EXPECT_EQ(dofsA[3], dofsB[6]);
+   EXPECT_EQ(dofsA[4], dofsB[7]);
+   EXPECT_EQ(dofsA[5], dofsB[8]);
+   EXPECT_EQ(dofsA[6], dofsB[9]);
+   EXPECT_EQ(dofsA[7], dofsB[10]);
+   EXPECT_EQ(dofsA[8], dofsB[11]);
+   EXPECT_EQ(dofsA[9], dofsB[3]);
+   EXPECT_EQ(dofsA[10], dofsB[4]);
+   EXPECT_EQ(dofsA[11], dofsB[5]);
 }
