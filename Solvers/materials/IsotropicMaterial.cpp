@@ -29,6 +29,9 @@ double IsotropicMaterial::get_modulus_of_elasticity()
 
 Eigen::Matrix<double, 6, 6> IsotropicMaterial::calculate_constitutive_matrix()
 {
+    if (!modulusOfElasticity.has_value() || !poissonsRatio.has_value()) {
+        throw UnassignedMaterialException("Modulus of Elasticity and Poisson's ratio must be set before calculating the Constitutive Matrix!");
+    }
     Eigen::Matrix<double, 6, 6> matrix;
     double poissonSubtractionTerm = 1 - *poissonsRatio;
     double poissonDivisionTerm = (1 - 2 * *poissonsRatio) / 2.0;
