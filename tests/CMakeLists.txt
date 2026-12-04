@@ -7,6 +7,7 @@ add_executable(
     Interpreter_unittests.cpp
     Mesher_unittests.cpp
     StructuralSolver_unittests.cpp
+    SolverHelpers_unittests.cpp
 )
 target_sources(tests
     PRIVATE
@@ -15,6 +16,7 @@ target_sources(tests
         Interpreter_unittests.cpp
         Mesher_unittests.cpp
         StructuralSolver_unittests.cpp
+        SolverHelpers_unittests.cpp
 )
 target_compile_features(tests PRIVATE cxx_std_20)
 target_include_directories(tests

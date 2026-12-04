@@ -26,12 +26,14 @@ add_library(Solvers STATIC)
 target_sources(Solvers
     PRIVATE
         Solver.cpp
+        SolverHelpers.cpp
         StructuralSolver.cpp
         ${LOADS_SOURCES}
         ${CONSTRAINTS_SOURCES}
         ${MATERIALS_SOURCES}
     PUBLIC
         Solver.hpp
+        SolverHelpers.hpp
         StructuralSolver.hpp
         ${LOADS_HEADERS}
         ${CONSTRAINTS_HEADERS}
@@ -43,7 +45,6 @@ target_compile_features(Solvers PRIVATE cxx_std_20)
 target_link_libraries(Solvers
     PUBLIC
         Mesher
-    PRIVATE
         Eigen3::Eigen
 )
 
