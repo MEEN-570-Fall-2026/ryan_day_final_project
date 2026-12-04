@@ -69,8 +69,12 @@ TEST(SolverHelpers, GivenATetrahedronAndAForceVector_WhenDistributingForceVector
     Point vectorPoint{0.5, 0.5, 0.5};
     std::vector<double> unaryVector{1, 1, 1};
     std::map<std::shared_ptr<Point>, std::vector<double>> distributedVectors = SolverHelpers::distribute_vector_across_tet_vertices(tet, vectorPoint, unaryVector);
-    ASSERT_EQ(distributedVectors[vertices[0]][0], 0.5);
-    ASSERT_EQ(distributedVectors[vertices[1]][0], 0);
-    ASSERT_EQ(distributedVectors[vertices[2]][0], 0);
-    ASSERT_EQ(distributedVectors[vertices[3]][0], 0.5);
+    for (int i = 0; i < distributedVectors[vertices[0]].size(); i++)
+    {
+        ASSERT_EQ(distributedVectors[vertices[0]][i], 0.5);
+        ASSERT_EQ(distributedVectors[vertices[1]][i], 0);
+        ASSERT_EQ(distributedVectors[vertices[2]][i], 0);
+        ASSERT_EQ(distributedVectors[vertices[3]][i], 0.5);
+    }
+    
 }
