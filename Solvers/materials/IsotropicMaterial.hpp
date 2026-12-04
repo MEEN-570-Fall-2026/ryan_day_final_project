@@ -10,6 +10,7 @@ class IsotropicMaterial {
         void set_poissons_ratio(double value);
         void set_modulus_of_elasticity(double value);
         
+
         double get_poissons_ratio();
         double get_modulus_of_elasticity();
 
@@ -17,6 +18,7 @@ class IsotropicMaterial {
     private:
         std::optional<double> poissonsRatio = std::nullopt;
         std::optional<double> modulusOfElasticity = std::nullopt;
+
 
 
 };

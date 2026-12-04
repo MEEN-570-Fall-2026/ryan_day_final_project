@@ -31,7 +31,6 @@ template <typename Derived, typename Base> std::vector<std::shared_ptr<Derived>>
     return result;
 }
 
-
 TEST(StructuralSolver, GivenAMesh_WhenCreatingAnIsotropicMaterial_ExpectMaterialAppliedToMesh) 
 {
     double poissons = 0.25;
