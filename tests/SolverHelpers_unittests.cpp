@@ -119,26 +119,14 @@ TEST(SolverHelpers, GivenADegenerateTetrahedron_WhenComputingBarycentric_ExpectD
 
 TEST(SolverHelpers, GivenATetrahedronAndAPoint_WhenCheckingIfTetContainsPoint_ExpectPositiveContainCheck)
 {
-    std::vector<std::shared_ptr<Point>> vertices = {
-        std::make_shared<Point>(Point{0, 0, 0}),
-        std::make_shared<Point>(Point{1, 0, 0}),
-        std::make_shared<Point>(Point{1, 1, 0}),
-        std::make_shared<Point>(Point{1, 1, 1})
-    };
-    Tetrahedron tet{vertices};
+    Tetrahedron tet{unit_tetra_vertices()};
     Point checkPoint{0.5, 0.5, 0.2};
     ASSERT_TRUE(SolverHelpers::check_tet_encapsulates_point(tet, checkPoint));
 }
 
 TEST(SolverHelpers, GivenATetrahedronAndAPoint_WhenChecnkingIfTetContainsPoint_ExpectNegativeContainCheck)
 {
-    std::vector<std::shared_ptr<Point>> vertices = {
-        std::make_shared<Point>(Point{0, 0, 0}),
-        std::make_shared<Point>(Point{1, 0, 0}),
-        std::make_shared<Point>(Point{1, 1, 0}),
-        std::make_shared<Point>(Point{1, 1, 1})
-    };
-    Tetrahedron tet{vertices};
+    Tetrahedron tet{unit_tetra_vertices()};
     Point checkPoint{0, -0.1, 0};
     ASSERT_FALSE(SolverHelpers::check_tet_encapsulates_point(tet, checkPoint));
 }
@@ -146,37 +134,20 @@ TEST(SolverHelpers, GivenATetrahedronAndAPoint_WhenChecnkingIfTetContainsPoint_E
 TEST(SolverHelpers, GivenATetrahedronAndAPointInVertices_WhenCheckingIfTetContainsPoint_ExpectPositiveContainCheck)
 {
     Point checkPoint{0, 0, 0};
-    std::vector<std::shared_ptr<Point>> vertices = {
-        std::make_shared<Point>(checkPoint),
-        std::make_shared<Point>(Point{1, 0, 0}),
-        std::make_shared<Point>(Point{1, 1, 0}),
-        std::make_shared<Point>(Point{1, 1, 1})
-    };
-    Tetrahedron tet{vertices};
+    Tetrahedron tet{unit_tetra_vertices()};
     ASSERT_TRUE(SolverHelpers::check_tet_encapsulates_point(tet, checkPoint));
 }
 
 TEST(SolverHelpers, GivenATetrahedronAndAPointAlongVertexVector_WhenCheckingIfTetContainsPoint_ExpectPositiveContainCheck)
 {
-    std::vector<std::shared_ptr<Point>> vertices = {
-        std::make_shared<Point>(Point{0, 0, 0}),
-        std::make_shared<Point>(Point{1, 0, 0}),
-        std::make_shared<Point>(Point{1, 1, 0}),
-        std::make_shared<Point>(Point{1, 1, 1})
-    };
-    Tetrahedron tet{vertices};
+   Tetrahedron tet{unit_tetra_vertices()};
     Point checkPoint{0.5, 0.5, 0.5};
     ASSERT_TRUE(SolverHelpers::check_tet_encapsulates_point(tet, checkPoint));
 }
 
 TEST(SolverHelpers, GivenATetrahedronAndAForceVector_WhenDistributingForceVector_ExpectCorrectBarycentricComputed)
 {
-    std::vector<std::shared_ptr<Point>> vertices = {
-        std::make_shared<Point>(Point{0, 0, 0}),
-        std::make_shared<Point>(Point{1, 0, 0}),
-        std::make_shared<Point>(Point{1, 1, 0}),
-        std::make_shared<Point>(Point{1, 1, 1})
-    };
+    std::vector<std::shared_ptr<Point>> vertices = unit_tetra_vertices();
     Tetrahedron tet{vertices};
     Point vectorPoint{0.5, 0.5, 0.5};
     std::vector<double> unaryVector{1, 1, 1};
