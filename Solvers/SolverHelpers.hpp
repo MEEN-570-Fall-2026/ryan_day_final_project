@@ -4,8 +4,10 @@
 #include "Tetrahedron.hpp"
 #include "Point.hpp"
 #include <Eigen/Dense>
+#include <Eigen/Sparse>
 #include <vector>
 #include "materials/IsotropicMaterial.hpp"
+#include "Mesh.hpp"
 
 namespace SolverHelpers {
     Eigen::Matrix3d compute_tet_edge_matrix(Tetrahedron& tet);
@@ -16,6 +18,7 @@ namespace SolverHelpers {
     Eigen::Matrix<double, 6, 12> compute_strain_displacement_matrix(Tetrahedron& tet);
     Eigen::Matrix<double, 12, 12> compute_element_stiffness_matrix(Tetrahedron& tet, IsotropicMaterial& material);
     std::array<int, 12> compute_global_3_degrees_of_freedom_array(Mesh& mesh, Tetrahedron& tet);
+    Eigen::SparseMatrix<double> assemble_global_stiffness_matrix(Mesh& mesh, std::vector<Tetrahedron> tets, std::vector<Eigen::Matrix<double, 12, 12>>& elementStiffnesses);
 };
 
 #endif

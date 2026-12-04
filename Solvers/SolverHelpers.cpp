@@ -3,7 +3,8 @@
 #include "StandardVectorMath.hpp"
 #include "StandardVectorToEigenHelpers.hpp"
 #include <array>
-#include "Mesh.hpp"
+#include <vector>
+
 
 
 Eigen::Matrix3d SolverHelpers::compute_tet_edge_matrix(Tetrahedron &tet)
@@ -110,4 +111,32 @@ std::array<int, 12> SolverHelpers::compute_global_3_degrees_of_freedom_array(Mes
         dof_array[3 * i + 2] = 3 * pointIndex + 2;
     }
     return dof_array;
+}
+
+Eigen::SparseMatrix<double> SolverHelpers::assemble_global_stiffness_matrix(Mesh& mesh, std::vector<Tetrahedron> tets, std::vector<Eigen::Matrix<double, 12, 12>>& elementStiffnesses)
+{
+    if (tets.size() != elementStiffnesses.size()) {
+        throw std::invalid_argument("Each tetrahedron must have one element stiffness matrix");
+    }
+    const int totalDofs = 3 * mesh.get_point_cloud().size();
+    std::vector<Eigen::Triplet<double>> triplets;
+    for (int elementIndex = 0; elementIndex < tets.size(); ++elementIndex) 
+    {
+        const auto dofs = SolverHelpers::compute_global_3_degrees_of_freedom_array(mesh, tets[elementIndex]);
+        const auto& elementStiffness = elementStiffnesses[elementIndex];
+        for (int localRow = 0; localRow < 12; ++localRow) 
+        {
+            for (int localCol = 0; localCol < 12; ++localCol) 
+            {
+                triplets.emplace_back(
+                    dofs[localRow],
+                    dofs[localCol],
+                    elementStiffness(localRow, localCol));
+            }
+        }
+    }
+    Eigen::SparseMatrix<double> globalStiffness(totalDofs, totalDofs);
+    globalStiffness.setFromTriplets(triplets.begin(), triplets.end());
+    globalStiffness.makeCompressed();
+    return globalStiffness;
 }
