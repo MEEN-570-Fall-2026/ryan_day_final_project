@@ -26,3 +26,18 @@ double IsotropicMaterial::get_modulus_of_elasticity()
     }
     return *modulusOfElasticity;
 }
+
+Eigen::Matrix<double, 6, 6> IsotropicMaterial::calculate_constitutive_matrix()
+{
+    Eigen::Matrix<double, 6, 6> matrix;
+    double poissonSubtractionTerm = 1 - *poissonsRatio;
+    double poissonDivisionTerm = (1 - 2 * *poissonsRatio) / 2.0;
+    matrix <<
+        poissonSubtractionTerm, *poissonsRatio, *poissonsRatio, 0, 0, 0,
+        *poissonsRatio, poissonSubtractionTerm, *poissonsRatio, 0, 0, 0,
+        *poissonsRatio, *poissonsRatio, poissonSubtractionTerm, 0, 0, 0,
+        0, 0, 0, poissonDivisionTerm, 0, 0,
+        0, 0, 0, 0, poissonDivisionTerm, 0,
+        0, 0, 0, 0, 0, poissonDivisionTerm;
+    return (*modulusOfElasticity / ((1 + *poissonsRatio) * (1 - 2 * *poissonsRatio))) * matrix;
+}
