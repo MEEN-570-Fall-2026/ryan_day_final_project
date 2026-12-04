@@ -2,17 +2,25 @@
 #include "DegenerateTetrahedronException.hpp"
 #include "StandardVectorMath.hpp"
 #include "StandardVectorToEigenHelpers.hpp"
+#include <array>
 
+
+Eigen::Matrix3d SolverHelpers::compute_tet_edge_matrix(Tetrahedron &tet)
+{
+    Eigen::Matrix3d edgeMatrix;
+    std::vector<std::shared_ptr<Point>> vertices = tet.get_vertices();
+    Eigen::Vector3d x0 = StandardVectorToEigenHelpers::point_to_eigen(*vertices[0]);
+    for (int i = 1; i < 4; ++i) {
+        edgeMatrix.col(i - 1) = StandardVectorToEigenHelpers::point_to_eigen(*vertices[i]) - x0;
+    }
+    return edgeMatrix;
+}
 
 std::vector<double> SolverHelpers::compute_barycentric(Tetrahedron &tet, Point &point)
 {
-    Eigen::Matrix3d tetDistanceMatrix;
+    Eigen::Matrix3d tetDistanceMatrix = compute_tet_edge_matrix(tet);
     std::vector<std::shared_ptr<Point>> vertices = tet.get_vertices();
     Eigen::Vector3d intialVertexVector = StandardVectorToEigenHelpers::point_to_eigen(*vertices[0]);
-    for (int i = 1; i < vertices.size(); i++)
-    {
-        tetDistanceMatrix.col(i-1) = StandardVectorToEigenHelpers::point_to_eigen(*vertices[i]) - intialVertexVector;
-    }
     Eigen::Vector3d pointLocationVector = StandardVectorToEigenHelpers::point_to_eigen(point) - intialVertexVector;
     Eigen::FullPivLU<Eigen::Matrix3d> luFactorization(tetDistanceMatrix);
     if (!luFactorization.isInvertible()) {
@@ -46,4 +54,38 @@ std::map<std::shared_ptr<Point>, std::vector<double>> SolverHelpers::distribute_
         distributedVectors[vertices[i]] = StandardVectorMath::multiply_vector_by_scalar(vector, lambdaVector[i]); 
     }
     return distributedVectors;
+}
+
+Eigen::Matrix3d SolverHelpers::compute_tet_inverse_jacobain_transpose(Tetrahedron& tet)
+{
+    Eigen::Matrix3d edgeMatrix = compute_tet_edge_matrix(tet);
+    Eigen::FullPivLU<Eigen::Matrix3d> lu(edgeMatrix.transpose());
+    if (!lu.isInvertible()) {
+        throw DegenerateTetrahedronException("Degenerate tetrahedron!");
+    }
+    return lu.solve(Eigen::Matrix3d::Identity());
+}
+
+Eigen::Matrix<double, 6, 12> SolverHelpers::compute_strain_displacement_matrix(Tetrahedron& tet)
+{
+    Eigen::Matrix<double, 6, 12> strainDisplacementMatrix;
+    Eigen::Matrix3d inverseJacobianTranspose = compute_tet_inverse_jacobain_transpose(tet);
+    std::array<Eigen::Vector3d, 4> gradients;
+    gradients[1] = inverseJacobianTranspose.col(0);
+    gradients[2] = inverseJacobianTranspose.col(1);
+    gradients[3] = inverseJacobianTranspose.col(2);
+    gradients[0] = -(gradients[1] + gradients[2] + gradients[3]);
+    for (int i = 0; i < tet.get_vertices().size(); i++)
+    {
+        Eigen::Matrix<double, 6, 3> strainDisplacementSubmatrix;
+        strainDisplacementSubmatrix <<
+            gradients[i][0], 0, 0,
+            0, gradients[i][1], 0,
+            0, 0, gradients[i][2],
+            gradients[i][1], gradients[i][0], 0,
+            0, gradients[i][2], gradients[i][1],
+            gradients[i][2], 0, gradients[i][0];
+        strainDisplacementMatrix.block<6, 3>(0, 3 * i) = strainDisplacementSubmatrix;
+    }
+    return strainDisplacementMatrix;
 }
