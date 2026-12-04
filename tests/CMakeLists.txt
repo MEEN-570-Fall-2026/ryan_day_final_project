@@ -3,6 +3,12 @@ file(GLOB_RECURSE SOLVER_TESTS_SOURCES
     LIST_DIRECTORIES false
     "${CMAKE_CURRENT_SOURCE_DIR}/SolverTests/*.cpp"
 )
+
+file(GLOB_RECURSE MESHER_TESTS_SOURCES
+    CONFIGURE_DEPENDS
+    LIST_DIRECTORIES false
+    "${CMAKE_CURRENT_SOURCE_DIR}/MesherTests/*.cpp"
+)
 include(GoogleTest)
 
 add_executable(
@@ -10,7 +16,7 @@ add_executable(
     Modeler_unittests.cpp
     Parser_unittests.cpp
     Interpreter_unittests.cpp
-    Mesher_unittests.cpp
+    ${MESHER_TESTS_SOURCES}
     ${SOLVER_TESTS_SOURCES}
 )
 target_sources(tests
@@ -18,7 +24,7 @@ target_sources(tests
         Modeler_unittests.cpp
         Parser_unittests.cpp
         Interpreter_unittests.cpp
-        Mesher_unittests.cpp
+        ${MESHER_TESTS_SOURCES}
         ${SOLVER_TESTS_SOURCES}
 )
 target_compile_features(tests PRIVATE cxx_std_20)
