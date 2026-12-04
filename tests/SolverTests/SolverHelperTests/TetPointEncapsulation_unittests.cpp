@@ -4,16 +4,6 @@
 #include "Tetrahedron.hpp"
 
 namespace {
-    std::vector<std::shared_ptr<Point>> unit_tetra_vertices()
-    {
-        return {
-            std::make_shared<Point>(Point{0, 0, 0}),
-            std::make_shared<Point>(Point{1, 0, 0}),
-            std::make_shared<Point>(Point{0, 1, 0}),
-            std::make_shared<Point>(Point{0, 0, 1})
-        };
-    }
-
     std::vector<std::shared_ptr<Point>> make_test_tetra_vertices()
     {
         return {
@@ -22,19 +12,6 @@ namespace {
             std::make_shared<Point>(Point{1, 1, 0}),
             std::make_shared<Point>(Point{1, 1, 1})
         };
-    }
-
-    void expect_barycentric_near(
-        Tetrahedron& tet,
-        Point& point,
-        const std::vector<double>& expected)
-    {
-        const auto actual = SolverHelpers::compute_barycentric(tet, point);
-
-        ASSERT_EQ(actual.size(), expected.size());
-        for (std::size_t i = 0; i < expected.size(); ++i) {
-            EXPECT_NEAR(actual[i], expected[i], 1e-12) << "coordinate " << i;
-        }
     }
 }
 

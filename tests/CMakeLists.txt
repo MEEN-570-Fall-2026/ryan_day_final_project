@@ -1,7 +1,8 @@
-file(GLOB SOLVER_HELPER_TESTS_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/SolverHelperTests/*.cpp"
+file(GLOB_RECURSE SOLVER_TESTS_SOURCES
+    CONFIGURE_DEPENDS
+    LIST_DIRECTORIES false
+    "${CMAKE_CURRENT_SOURCE_DIR}/SolverTests/*.cpp"
 )
-
 include(GoogleTest)
 
 add_executable(
@@ -10,8 +11,7 @@ add_executable(
     Parser_unittests.cpp
     Interpreter_unittests.cpp
     Mesher_unittests.cpp
-    StructuralSolver_unittests.cpp
-    ${SOLVER_HELPER_TESTS_SOURCES}
+    ${SOLVER_TESTS_SOURCES}
 )
 target_sources(tests
     PRIVATE
@@ -19,8 +19,7 @@ target_sources(tests
         Parser_unittests.cpp
         Interpreter_unittests.cpp
         Mesher_unittests.cpp
-        StructuralSolver_unittests.cpp
-        ${SOLVER_HELPER_TESTS_SOURCES}
+        ${SOLVER_TESTS_SOURCES}
 )
 target_compile_features(tests PRIVATE cxx_std_20)
 target_include_directories(tests

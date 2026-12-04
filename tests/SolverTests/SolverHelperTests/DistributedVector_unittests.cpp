@@ -5,16 +5,6 @@
 #include "DegenerateTetrahedronException.hpp"
 
 namespace {
-    std::vector<std::shared_ptr<Point>> unit_tetra_vertices()
-    {
-        return {
-            std::make_shared<Point>(Point{0, 0, 0}),
-            std::make_shared<Point>(Point{1, 0, 0}),
-            std::make_shared<Point>(Point{0, 1, 0}),
-            std::make_shared<Point>(Point{0, 0, 1})
-        };
-    }
-
     std::vector<std::shared_ptr<Point>> make_test_tetra_vertices()
     {
         return {
@@ -25,43 +15,29 @@ namespace {
         };
     }
 
-    void expect_barycentric_near(
-        Tetrahedron& tet,
-        Point& point,
-        const std::vector<double>& expected)
+    void expect_distributed_vectors_near(
+        const std::vector<std::shared_ptr<Point>>& vertices,
+        const std::map<std::shared_ptr<Point>, std::vector<double>>& actual,
+        const std::vector<std::vector<double>>& expected)
     {
-        const auto actual = SolverHelpers::compute_barycentric(tet, point);
+        ASSERT_EQ(actual.size(), vertices.size());
+        ASSERT_EQ(expected.size(), vertices.size());
 
-        ASSERT_EQ(actual.size(), expected.size());
-        for (std::size_t i = 0; i < expected.size(); ++i) {
-            EXPECT_NEAR(actual[i], expected[i], 1e-12) << "coordinate " << i;
+        for (std::size_t vertexIndex = 0; vertexIndex < vertices.size(); ++vertexIndex) {
+            auto result = actual.find(vertices[vertexIndex]);
+            ASSERT_NE(result, actual.end()) << "Missing result for vertex " << vertexIndex;
+            ASSERT_EQ(result->second.size(), expected[vertexIndex].size());
+
+            for (std::size_t component = 0; component < expected[vertexIndex].size(); ++component) {
+                EXPECT_NEAR(result->second[component], expected[vertexIndex][component], 1e-12)
+                    << "vertex " << vertexIndex << ", component " << component;
+            }
         }
     }
 }
 
 
-
-void expect_distributed_vectors_near(
-    const std::vector<std::shared_ptr<Point>>& vertices,
-    const std::map<std::shared_ptr<Point>, std::vector<double>>& actual,
-    const std::vector<std::vector<double>>& expected)
-{
-    ASSERT_EQ(actual.size(), vertices.size());
-    ASSERT_EQ(expected.size(), vertices.size());
-
-    for (std::size_t vertexIndex = 0; vertexIndex < vertices.size(); ++vertexIndex) {
-        auto result = actual.find(vertices[vertexIndex]);
-        ASSERT_NE(result, actual.end()) << "Missing result for vertex " << vertexIndex;
-        ASSERT_EQ(result->second.size(), expected[vertexIndex].size());
-
-        for (std::size_t component = 0; component < expected[vertexIndex].size(); ++component) {
-            EXPECT_NEAR(result->second[component], expected[vertexIndex][component], 1e-12)
-                << "vertex " << vertexIndex << ", component " << component;
-        }
-    }
-}
-
-TEST(SolverHelpers, GivenATetrahedronAndAForceVectorAtAnEdge_WhenDistributingForceVector_ExpectBarycentricDistribution)
+TEST(DistributedVector, GivenATetrahedronAndAForceVectorAtAnEdge_WhenDistributingForceVector_ExpectBarycentricDistribution)
 {
     auto vertices = make_test_tetra_vertices();
     Tetrahedron tet{vertices};
@@ -79,7 +55,7 @@ TEST(SolverHelpers, GivenATetrahedronAndAForceVectorAtAnEdge_WhenDistributingFor
     });
 }
 
-TEST(SolverHelpers, GivenATetrahedronAndAForceVectorAtAVertex_WhenDistributingForceVector_ExpectEntireVectorAtThatVertex)
+TEST(DistributedVector, GivenATetrahedronAndAForceVectorAtAVertex_WhenDistributingForceVector_ExpectEntireVectorAtThatVertex)
 {
     auto vertices = make_test_tetra_vertices();
     Tetrahedron tet{vertices};
@@ -97,7 +73,7 @@ TEST(SolverHelpers, GivenATetrahedronAndAForceVectorAtAVertex_WhenDistributingFo
     });
 }
 
-TEST(SolverHelpers, GivenATetrahedronAndAForceVectorAtAnInteriorPoint_WhenDistributingForceVector_ExpectCorrectComponentWeights)
+TEST(DistributedVector, GivenATetrahedronAndAForceVectorAtAnInteriorPoint_WhenDistributingForceVector_ExpectCorrectComponentWeights)
 {
     auto vertices = make_test_tetra_vertices();
     Tetrahedron tet{vertices};
@@ -115,7 +91,7 @@ TEST(SolverHelpers, GivenATetrahedronAndAForceVectorAtAnInteriorPoint_WhenDistri
     });
 }
 
-TEST(SolverHelpers, GivenATetrahedronAndAForceVectorOnAFace_WhenDistributingForceVector_ExpectZeroWeightAtOppositeVertex)
+TEST(DistributedVector, GivenATetrahedronAndAForceVectorOnAFace_WhenDistributingForceVector_ExpectZeroWeightAtOppositeVertex)
 {
     auto vertices = make_test_tetra_vertices();
     Tetrahedron tet{vertices};
@@ -133,7 +109,7 @@ TEST(SolverHelpers, GivenATetrahedronAndAForceVectorOnAFace_WhenDistributingForc
     });
 }
 
-TEST(SolverHelpers, GivenATetrahedronAndAZeroForceVector_WhenDistributingForceVector_ExpectZeroVectorsAtAllVertices)
+TEST(DistributedVector, GivenATetrahedronAndAZeroForceVector_WhenDistributingForceVector_ExpectZeroVectorsAtAllVertices)
 {
     auto vertices = make_test_tetra_vertices();
     Tetrahedron tet{vertices};
@@ -151,7 +127,7 @@ TEST(SolverHelpers, GivenATetrahedronAndAZeroForceVector_WhenDistributingForceVe
     });
 }
 
-TEST(SolverHelpers, GivenATetrahedronAndAForceVector_WhenDistributingForceVector_ExpectDistributedVectorsToSumToInput)
+TEST(DistributedVector, GivenATetrahedronAndAForceVector_WhenDistributingForceVector_ExpectDistributedVectorsToSumToInput)
 {
     auto vertices = make_test_tetra_vertices();
     Tetrahedron tet{vertices};
