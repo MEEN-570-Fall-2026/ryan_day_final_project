@@ -232,23 +232,138 @@ TEST(SolverHelpers, GivenATetrahedronAndPointsOutsideAcrossEachFace_WhenChecking
     };
 }
 
-TEST(SolverHelpers, GivenATetrahedronAndAForceVector_WhenDistributingForceVector_ExpectCorrectBarycentricComputed)
+void expect_distributed_vectors_near(
+    const std::vector<std::shared_ptr<Point>>& vertices,
+    const std::map<std::shared_ptr<Point>, std::vector<double>>& actual,
+    const std::vector<std::vector<double>>& expected)
 {
-    std::vector<std::shared_ptr<Point>> vertices = {
-        std::make_shared<Point>(Point{0, 0, 0}),
-        std::make_shared<Point>(Point{1, 0, 0}),
-        std::make_shared<Point>(Point{1, 1, 0}),
-        std::make_shared<Point>(Point{1, 1, 1})
-    };
+    ASSERT_EQ(actual.size(), vertices.size());
+    ASSERT_EQ(expected.size(), vertices.size());
+
+    for (std::size_t vertexIndex = 0; vertexIndex < vertices.size(); ++vertexIndex) {
+        auto result = actual.find(vertices[vertexIndex]);
+        ASSERT_NE(result, actual.end()) << "Missing result for vertex " << vertexIndex;
+        ASSERT_EQ(result->second.size(), expected[vertexIndex].size());
+
+        for (std::size_t component = 0; component < expected[vertexIndex].size(); ++component) {
+            EXPECT_NEAR(result->second[component], expected[vertexIndex][component], 1e-12)
+                << "vertex " << vertexIndex << ", component " << component;
+        }
+    }
+}
+
+TEST(SolverHelpers, GivenATetrahedronAndAForceVectorAtAnEdge_WhenDistributingForceVector_ExpectBarycentricDistribution)
+{
+    auto vertices = make_test_tetra_vertices();
     Tetrahedron tet{vertices};
     Point vectorPoint{0.5, 0.5, 0.5};
-    std::vector<double> unaryVector{1, 1, 1};
-    std::map<std::shared_ptr<Point>, std::vector<double>> distributedVectors = SolverHelpers::distribute_vector_across_tet_vertices(tet, vectorPoint, unaryVector);
-    for (int i = 0; i < distributedVectors[vertices[0]].size(); i++)
-    {
-        ASSERT_EQ(distributedVectors[vertices[0]][i], 0.5);
-        ASSERT_EQ(distributedVectors[vertices[1]][i], 0);
-        ASSERT_EQ(distributedVectors[vertices[2]][i], 0);
-        ASSERT_EQ(distributedVectors[vertices[3]][i], 0.5);
-    }   
+    std::vector<double> forceVector{1, 1, 1};
+
+    auto distributed = SolverHelpers::distribute_vector_across_tet_vertices(
+        tet, vectorPoint, forceVector);
+
+    expect_distributed_vectors_near(vertices, distributed, {
+        {0.5, 0.5, 0.5},
+        {0.0, 0.0, 0.0},
+        {0.0, 0.0, 0.0},
+        {0.5, 0.5, 0.5}
+    });
+}
+
+TEST(SolverHelpers, GivenATetrahedronAndAForceVectorAtAVertex_WhenDistributingForceVector_ExpectEntireVectorAtThatVertex)
+{
+    auto vertices = make_test_tetra_vertices();
+    Tetrahedron tet{vertices};
+    Point vectorPoint{1, 0, 0};
+    std::vector<double> forceVector{2, -3, 4};
+
+    auto distributed = SolverHelpers::distribute_vector_across_tet_vertices(
+        tet, vectorPoint, forceVector);
+
+    expect_distributed_vectors_near(vertices, distributed, {
+        {0.0, 0.0, 0.0},
+        {2.0, -3.0, 4.0},
+        {0.0, 0.0, 0.0},
+        {0.0, 0.0, 0.0}
+    });
+}
+
+TEST(SolverHelpers, GivenATetrahedronAndAForceVectorAtAnInteriorPoint_WhenDistributingForceVector_ExpectCorrectComponentWeights)
+{
+    auto vertices = make_test_tetra_vertices();
+    Tetrahedron tet{vertices};
+    Point vectorPoint{0.75, 0.5, 0.25};
+    std::vector<double> forceVector{4, -2, 8};
+
+    auto distributed = SolverHelpers::distribute_vector_across_tet_vertices(
+        tet, vectorPoint, forceVector);
+
+    expect_distributed_vectors_near(vertices, distributed, {
+        {1.0, -0.5, 2.0},
+        {1.0, -0.5, 2.0},
+        {1.0, -0.5, 2.0},
+        {1.0, -0.5, 2.0}
+    });
+}
+
+TEST(SolverHelpers, GivenATetrahedronAndAForceVectorOnAFace_WhenDistributingForceVector_ExpectZeroWeightAtOppositeVertex)
+{
+    auto vertices = make_test_tetra_vertices();
+    Tetrahedron tet{vertices};
+    Point vectorPoint{1.0, 0.8, 0.5};
+    std::vector<double> forceVector{3, -6, 9};
+
+    auto distributed = SolverHelpers::distribute_vector_across_tet_vertices(
+        tet, vectorPoint, forceVector);
+
+    expect_distributed_vectors_near(vertices, distributed, {
+        {0.0, 0.0, 0.0},
+        {0.6, -1.2, 1.8},
+        {0.9, -1.8, 2.7},
+        {1.5, -3.0, 4.5}
+    });
+}
+
+TEST(SolverHelpers, GivenATetrahedronAndAZeroForceVector_WhenDistributingForceVector_ExpectZeroVectorsAtAllVertices)
+{
+    auto vertices = make_test_tetra_vertices();
+    Tetrahedron tet{vertices};
+    Point vectorPoint{0.75, 0.5, 0.25};
+    std::vector<double> forceVector{0, 0, 0};
+
+    auto distributed = SolverHelpers::distribute_vector_across_tet_vertices(
+        tet, vectorPoint, forceVector);
+
+    expect_distributed_vectors_near(vertices, distributed, {
+        {0.0, 0.0, 0.0},
+        {0.0, 0.0, 0.0},
+        {0.0, 0.0, 0.0},
+        {0.0, 0.0, 0.0}
+    });
+}
+
+TEST(SolverHelpers, GivenATetrahedronAndAForceVector_WhenDistributingForceVector_ExpectDistributedVectorsToSumToInput)
+{
+    auto vertices = make_test_tetra_vertices();
+    Tetrahedron tet{vertices};
+    Point vectorPoint{0.75, 0.5, 0.25};
+    std::vector<double> forceVector{4, -2, 8};
+
+    auto distributed = SolverHelpers::distribute_vector_across_tet_vertices(
+        tet, vectorPoint, forceVector);
+
+    ASSERT_EQ(distributed.size(), vertices.size());
+
+    for (std::size_t component = 0; component < forceVector.size(); ++component) {
+        double sum = 0.0;
+        for (const auto& vertex : vertices) {
+            auto result = distributed.find(vertex);
+            ASSERT_NE(result, distributed.end());
+            ASSERT_GT(result->second.size(), component);
+            sum += result->second[component];
+        }
+
+        EXPECT_NEAR(sum, forceVector[component], 1e-12)
+            << "component " << component;
+    }
 }
