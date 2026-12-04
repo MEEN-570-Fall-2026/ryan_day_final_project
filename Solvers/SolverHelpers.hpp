@@ -5,6 +5,7 @@
 #include "Point.hpp"
 #include <Eigen/Dense>
 #include <vector>
+#include "materials/IsotropicMaterial.hpp"
 
 namespace SolverHelpers {
     Eigen::Matrix3d compute_tet_edge_matrix(Tetrahedron& tet);
@@ -13,6 +14,7 @@ namespace SolverHelpers {
     std::map<std::shared_ptr<Point>, std::vector<double>> distribute_vector_across_tet_vertices(Tetrahedron& tet, Point& vectorPoint, std::vector<double> vector);
     Eigen::Matrix3d compute_tet_inverse_jacobain_transpose(Tetrahedron& tet);
     Eigen::Matrix<double, 6, 12> compute_strain_displacement_matrix(Tetrahedron& tet);
+    Eigen::Matrix<double, 12, 12> compute_element_stiffness_matrix(Tetrahedron& tet, IsotropicMaterial& material);
 };
 
 #endif

@@ -89,3 +89,10 @@ Eigen::Matrix<double, 6, 12> SolverHelpers::compute_strain_displacement_matrix(T
     }
     return strainDisplacementMatrix;
 }
+
+Eigen::Matrix<double, 12, 12> SolverHelpers::compute_element_stiffness_matrix(Tetrahedron& tet, IsotropicMaterial& material)
+{
+    Eigen::Matrix<double, 6, 12> strainDisplacementMatrix = compute_strain_displacement_matrix(tet);
+    Eigen::Matrix<double, 6, 6> constitutiveMatrix = material.calculate_constitutive_matrix();
+    return tet.get_volume() * strainDisplacementMatrix.transpose() * constitutiveMatrix * strainDisplacementMatrix;
+}
