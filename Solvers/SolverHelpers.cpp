@@ -3,6 +3,7 @@
 #include "StandardVectorMath.hpp"
 #include "StandardVectorToEigenHelpers.hpp"
 #include <array>
+#include "Mesh.hpp"
 
 
 Eigen::Matrix3d SolverHelpers::compute_tet_edge_matrix(Tetrahedron &tet)
@@ -95,4 +96,18 @@ Eigen::Matrix<double, 12, 12> SolverHelpers::compute_element_stiffness_matrix(Te
     Eigen::Matrix<double, 6, 12> strainDisplacementMatrix = compute_strain_displacement_matrix(tet);
     Eigen::Matrix<double, 6, 6> constitutiveMatrix = material.calculate_constitutive_matrix();
     return tet.get_volume() * strainDisplacementMatrix.transpose() * constitutiveMatrix * strainDisplacementMatrix;
+}
+
+std::array<int, 12> SolverHelpers::compute_global_3_degrees_of_freedom_array(Mesh& mesh, Tetrahedron& tet)
+{
+    std::array<int, 12> dof_array{};
+    std::vector<std::shared_ptr<Point>> vertices = tet.get_vertices();
+    for (int i = 0; i < vertices.size(); i++)
+    {
+        int pointIndex = mesh.lookup_point_index(vertices[i]);
+        dof_array[3 * i] = 3 * pointIndex;
+        dof_array[3 * i + 1] = 3 * pointIndex + 1;
+        dof_array[3 * i + 2] = 3 * pointIndex + 2;
+    }
+    return dof_array;
 }

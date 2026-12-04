@@ -24,6 +24,15 @@ const std::vector<std::shared_ptr<Point>>& Mesh::get_point_cloud() const
     return pointGrid;
 }
 
+int Mesh::lookup_point_index(std::shared_ptr<Point>& point)
+{
+    const auto it = pointIndexLookupMap.find(point);
+    if (it == pointIndexLookupMap.end()) {
+        throw std::out_of_range("Point is not part of this mesh");
+    }
+    return it->second;
+}
+
 std::shared_ptr<Point> Mesh::get_closest_node(Point point)
 {
     double closestDistance = std::numeric_limits<double>::max();
@@ -117,7 +126,9 @@ void Mesh::create_point_cloud()
                 const double x = objectMinX + i * elementXSize;
                 const double y = objectMinY + j * elementYSize;
                 const double z = objectMinZ + k * elementZSize;
-                pointGrid.push_back(std::make_shared<Point>(x, y, z));
+                std::shared_ptr<Point> pointPointer = std::make_shared<Point>(x, y, z);
+                pointGrid.push_back(pointPointer);
+                pointIndexLookupMap.emplace(pointGrid.back(), pointGrid.size() - 1);
             }
         }
     }

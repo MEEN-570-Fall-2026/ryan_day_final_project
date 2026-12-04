@@ -6,6 +6,7 @@
 #include "primitives3d/Cube.hpp"
 #include "TetrahedraCube.hpp"
 #include <vector>
+#include <unordered_map>
 
 class Mesh{
     using PointPointers = std::shared_ptr<Point>;
@@ -15,6 +16,7 @@ class Mesh{
         Mesh(std::vector<PointPointers> objectVertices, double elementXSize, double elementYSize, double elementZSize);
         std::vector<TetCubePointers> get_tetrahedra_cubes() const;
         const std::vector<std::shared_ptr<Point>>& get_point_cloud() const;
+        int lookup_point_index(std::shared_ptr<Point>& point);
 
         std::shared_ptr<Point> get_closest_node(Point point);
 
@@ -43,6 +45,7 @@ class Mesh{
         double objectMaxY;
         double objectMinZ;
         double objectMaxZ;
+        std::unordered_map<std::shared_ptr<Point>, int> pointIndexLookupMap;
 };
 
 #endif

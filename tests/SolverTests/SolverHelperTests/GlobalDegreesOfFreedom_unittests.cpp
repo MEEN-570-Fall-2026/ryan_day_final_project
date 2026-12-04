@@ -2,6 +2,7 @@
 #include "Mesh.hpp"
 #include "Mesher.hpp"
 #include "Tetrahedron.hpp"
+#include "SolverHelpers.hpp"
 
 
 namespace {
