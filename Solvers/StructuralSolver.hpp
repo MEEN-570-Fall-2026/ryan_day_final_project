@@ -4,6 +4,7 @@
 #include "Solver.hpp"
 #include "Mesher.hpp"
 #include "loads/PointLoad.hpp"
+#include <Eigen/Dense>
 
 class StructuralSolver : public Solver {
     public:
@@ -14,6 +15,8 @@ class StructuralSolver : public Solver {
 
     private:
         std::map<std::shared_ptr<Mesh>, std::vector<PointLoad>> meshLoads;
+        
+    
 
 
 };

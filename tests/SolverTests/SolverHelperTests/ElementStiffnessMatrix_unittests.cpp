@@ -20,7 +20,7 @@ std::vector<std::shared_ptr<Point>> make_stiffness_test_vertices(double scale = 
 }
 }
 
-TEST(StiffnessMatrix, GivenAUnitTetrahedronAndAnIsotropicMaterial_WhenComputingStiffnessMatrix_ExpectCorrectMatrix)
+TEST(ElementStiffnessMatrix, GivenAUnitTetrahedronAndAnIsotropicMaterial_WhenComputingStiffnessMatrix_ExpectCorrectMatrix)
 {
     std::vector<std::shared_ptr<Point>> vertices = {
         std::make_shared<Point>(Point{0, 0, 0}),
@@ -65,7 +65,7 @@ TEST(StiffnessMatrix, GivenAUnitTetrahedronAndAnIsotropicMaterial_WhenComputingS
     }
 }
 
-TEST(StiffnessMatrix, GivenAUnitTetrahedronAndAMaterial_WhenComputingStiffnessMatrix_ExpectSymmetricMatrix)
+TEST(ElementStiffnessMatrix, GivenAUnitTetrahedronAndAMaterial_WhenComputingStiffnessMatrix_ExpectSymmetricMatrix)
 {
     Tetrahedron tet{make_stiffness_test_vertices()};
 
@@ -84,7 +84,7 @@ TEST(StiffnessMatrix, GivenAUnitTetrahedronAndAMaterial_WhenComputingStiffnessMa
     }
 }
 
-TEST(StiffnessMatrix, GivenMaterialsWithSamePoissonsRatioAndDoubledModulusOfElasticity_WhenComputingStiffnessMatrices_ExpectEntriesToDouble)
+TEST(ElementStiffnessMatrix, GivenMaterialsWithSamePoissonsRatioAndDoubledModulusOfElasticity_WhenComputingStiffnessMatrices_ExpectEntriesToDouble)
 {
     Tetrahedron tet{make_stiffness_test_vertices()};
 
@@ -109,7 +109,7 @@ TEST(StiffnessMatrix, GivenMaterialsWithSamePoissonsRatioAndDoubledModulusOfElas
     }
 }
 
-TEST(StiffnessMatrix, GivenATetrahedronAndAUniformTranslation_WhenApplyingStiffnessMatrix_ExpectZeroNodalForces)
+TEST(ElementStiffnessMatrix, GivenATetrahedronAndAUniformTranslation_WhenApplyingStiffnessMatrix_ExpectZeroNodalForces)
 {
     Tetrahedron tet{make_stiffness_test_vertices()};
 
@@ -132,7 +132,7 @@ TEST(StiffnessMatrix, GivenATetrahedronAndAUniformTranslation_WhenApplyingStiffn
     }
 }
 
-TEST(StiffnessMatrix, GivenAUniformlyScaledTetrahedronAndAMaterial_WhenComputingStiffnessMatrix_ExpectStiffnessToScaleLinearly)
+TEST(ElementStiffnessMatrix, GivenAUniformlyScaledTetrahedronAndAMaterial_WhenComputingStiffnessMatrix_ExpectStiffnessToScaleLinearly)
 {
     Tetrahedron unitTet{make_stiffness_test_vertices(1.0)};
     Tetrahedron scaledTet{make_stiffness_test_vertices(2.0)};
@@ -154,7 +154,7 @@ TEST(StiffnessMatrix, GivenAUniformlyScaledTetrahedronAndAMaterial_WhenComputing
     }
 }
 
-TEST(StiffnessMatrix, GivenAUnitTetrahedronAndANodalDisplacement_WhenComputingStrainEnergy_ExpectNonnegativeEnergy)
+TEST(ElementStiffnessMatrix, GivenAUnitTetrahedronAndANodalDisplacement_WhenComputingStrainEnergy_ExpectNonnegativeEnergy)
 {
     Tetrahedron tet{make_stiffness_test_vertices()};
 
