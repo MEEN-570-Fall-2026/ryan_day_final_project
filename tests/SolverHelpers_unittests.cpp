@@ -14,6 +14,16 @@ std::vector<std::shared_ptr<Point>> unit_tetra_vertices()
     };
 }
 
+std::vector<std::shared_ptr<Point>> make_test_tetra_vertices()
+{
+    return {
+        std::make_shared<Point>(Point{0, 0, 0}),
+        std::make_shared<Point>(Point{1, 0, 0}),
+        std::make_shared<Point>(Point{1, 1, 0}),
+        std::make_shared<Point>(Point{1, 1, 1})
+    };
+}
+
 void expect_barycentric_near(
     Tetrahedron& tet,
     Point& point,
@@ -119,12 +129,7 @@ TEST(SolverHelpers, GivenADegenerateTetrahedron_WhenComputingBarycentric_ExpectD
 
 TEST(SolverHelpers, GivenATetrahedronAndAPoint_WhenCheckingIfTetContainsPoint_ExpectPositiveContainCheck)
 {
-    std::vector<std::shared_ptr<Point>> vertices = {
-        std::make_shared<Point>(Point{0, 0, 0}),
-        std::make_shared<Point>(Point{1, 0, 0}),
-        std::make_shared<Point>(Point{1, 1, 0}),
-        std::make_shared<Point>(Point{1, 1, 1})
-    };
+    std::vector<std::shared_ptr<Point>> vertices = make_test_tetra_vertices();
     Tetrahedron tet{vertices};
     Point checkPoint{0.5, 0.5, 0.2};
     ASSERT_TRUE(SolverHelpers::check_tet_encapsulates_point(tet, checkPoint));
@@ -132,12 +137,7 @@ TEST(SolverHelpers, GivenATetrahedronAndAPoint_WhenCheckingIfTetContainsPoint_Ex
 
 TEST(SolverHelpers, GivenATetrahedronAndAPoint_WhenChecnkingIfTetContainsPoint_ExpectNegativeContainCheck)
 {
-    std::vector<std::shared_ptr<Point>> vertices = {
-        std::make_shared<Point>(Point{0, 0, 0}),
-        std::make_shared<Point>(Point{1, 0, 0}),
-        std::make_shared<Point>(Point{1, 1, 0}),
-        std::make_shared<Point>(Point{1, 1, 1})
-    };
+    std::vector<std::shared_ptr<Point>> vertices = make_test_tetra_vertices();
     Tetrahedron tet{vertices};
     Point checkPoint{0, -0.1, 0};
     ASSERT_FALSE(SolverHelpers::check_tet_encapsulates_point(tet, checkPoint));
@@ -146,27 +146,90 @@ TEST(SolverHelpers, GivenATetrahedronAndAPoint_WhenChecnkingIfTetContainsPoint_E
 TEST(SolverHelpers, GivenATetrahedronAndAPointInVertices_WhenCheckingIfTetContainsPoint_ExpectPositiveContainCheck)
 {
     Point checkPoint{0, 0, 0};
-    std::vector<std::shared_ptr<Point>> vertices = {
-        std::make_shared<Point>(checkPoint),
-        std::make_shared<Point>(Point{1, 0, 0}),
-        std::make_shared<Point>(Point{1, 1, 0}),
-        std::make_shared<Point>(Point{1, 1, 1})
-    };
+    std::vector<std::shared_ptr<Point>> vertices = make_test_tetra_vertices();
     Tetrahedron tet{vertices};
     ASSERT_TRUE(SolverHelpers::check_tet_encapsulates_point(tet, checkPoint));
 }
 
 TEST(SolverHelpers, GivenATetrahedronAndAPointAlongVertexVector_WhenCheckingIfTetContainsPoint_ExpectPositiveContainCheck)
 {
-    std::vector<std::shared_ptr<Point>> vertices = {
-        std::make_shared<Point>(Point{0, 0, 0}),
-        std::make_shared<Point>(Point{1, 0, 0}),
-        std::make_shared<Point>(Point{1, 1, 0}),
-        std::make_shared<Point>(Point{1, 1, 1})
-    };
+    std::vector<std::shared_ptr<Point>> vertices = make_test_tetra_vertices();
     Tetrahedron tet{vertices};
     Point checkPoint{0.5, 0.5, 0.5};
     ASSERT_TRUE(SolverHelpers::check_tet_encapsulates_point(tet, checkPoint));
+}
+
+TEST(SolverHelpers, GivenATetrahedronAndAStrictlyInteriorPoint_WhenCheckingIfTetContainsPoint_ExpectPositiveContainCheck)
+{
+    Tetrahedron tet{make_test_tetra_vertices()};
+    Point checkPoint{0.75, 0.5, 0.25};
+
+    ASSERT_TRUE(SolverHelpers::check_tet_encapsulates_point(tet, checkPoint));
+}
+
+TEST(SolverHelpers, GivenATetrahedronAndAPointOnEachFace_WhenCheckingIfTetContainsPoint_ExpectPositiveContainCheck)
+{
+    Tetrahedron tet{make_test_tetra_vertices()};
+
+    std::vector<Point> facePoints{
+        Point{0.5, 0.5, 0.2},
+        Point{1.0, 0.5, 0.25},
+        Point{0.75, 0.5, 0.5},
+        Point{0.8, 0.5, 0.0}
+    };
+
+    for (Point& checkPoint : facePoints) {
+        EXPECT_TRUE(
+            SolverHelpers::check_tet_encapsulates_point(tet, checkPoint));
+    }
+}
+
+TEST(SolverHelpers, GivenATetrahedronAndAPointOnEachEdge_WhenCheckingIfTetContainsPoint_ExpectPositiveContainCheck)
+{
+    Tetrahedron tet{make_test_tetra_vertices()};
+
+    std::vector<Point> edgeMidpoints{
+        Point{0.5, 0.0, 0.0},
+        Point{0.5, 0.5, 0.0},
+        Point{0.5, 0.5, 0.5},
+        Point{1.0, 0.5, 0.0},
+        Point{1.0, 0.5, 0.5},
+        Point{1.0, 1.0, 0.5}
+    };
+
+    for (Point& checkPoint : edgeMidpoints) {
+        EXPECT_TRUE(
+            SolverHelpers::check_tet_encapsulates_point(tet, checkPoint));
+    }
+}
+
+TEST(SolverHelpers, GivenATetrahedronAndAPointAtEachVertex_WhenCheckingIfTetContainsPoint_ExpectPositiveContainCheck)
+{
+    Tetrahedron tet{make_test_tetra_vertices()};
+
+    std::vector<Point> vertices{
+        Point{0, 0, 0},
+        Point{1, 0, 0},
+        Point{1, 1, 0},
+        Point{1, 1, 1}
+    };
+
+    for (Point& checkPoint : vertices) {
+        EXPECT_TRUE(
+            SolverHelpers::check_tet_encapsulates_point(tet, checkPoint));
+    }
+}
+
+TEST(SolverHelpers, GivenATetrahedronAndPointsOutsideAcrossEachFace_WhenCheckingIfTetContainsPoint_ExpectNegativeContainCheck)
+{
+    Tetrahedron tet{make_test_tetra_vertices()};
+
+    std::vector<Point> outsidePoints{
+        Point{1.1, 0.0, 0.0},
+        Point{0.5, 0.6, 0.2},
+        Point{0.5, 0.1, 0.2},
+        Point{0.5, 0.1, -0.1}
+    };
 }
 
 TEST(SolverHelpers, GivenATetrahedronAndAForceVector_WhenDistributingForceVector_ExpectCorrectBarycentricComputed)
@@ -187,6 +250,5 @@ TEST(SolverHelpers, GivenATetrahedronAndAForceVector_WhenDistributingForceVector
         ASSERT_EQ(distributedVectors[vertices[1]][i], 0);
         ASSERT_EQ(distributedVectors[vertices[2]][i], 0);
         ASSERT_EQ(distributedVectors[vertices[3]][i], 0.5);
-    }
-    
+    }   
 }
