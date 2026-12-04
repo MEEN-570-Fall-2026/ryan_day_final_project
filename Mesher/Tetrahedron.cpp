@@ -1,5 +1,6 @@
 #include "Tetrahedron.hpp"
 #include "DegenerateTetrahedronException.hpp"
+#include "StandardVectorToEigenHelpers.hpp"
 
 Tetrahedron::Tetrahedron(std::vector<PointPtr> vertices) : vertices{vertices}
 {
@@ -39,9 +40,20 @@ std::vector<std::shared_ptr<Point>> Tetrahedron::get_vertices() const
     return vertices;
 }
 
+double Tetrahedron::get_volume() const
+{
+    return volume;
+}
+
 double Tetrahedron::compute_volume()
 {
-    return 0;
+    Eigen::Matrix3d edgeMatrix;
+    const Eigen::Vector3d& x0 = StandardVectorToEigenHelpers::point_to_eigen(*vertices[0]);
+    for (int i = 1; i < vertices.size(); i++)
+    {
+        edgeMatrix.col(i - 1) = StandardVectorToEigenHelpers::point_to_eigen(*vertices[i]) - x0;
+    }
+    return std::abs(edgeMatrix.determinant()) / 6.0;
 }
 
 

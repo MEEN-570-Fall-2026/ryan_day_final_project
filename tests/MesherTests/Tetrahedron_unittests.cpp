@@ -16,12 +16,12 @@ namespace {
 
 TEST(Tetrahedron, GivenAUnitTetrahedron_WhenComputingVolume_ExpectOneSixth)
 {
-    Tetrahedron tet{make_volume_test_vertices({
+    std::vector<std::shared_ptr<Point>> vertices = make_volume_test_vertices({
         Point{0, 0, 0},
         Point{1, 0, 0},
         Point{0, 1, 0},
         Point{0, 0, 1}
-    })};
-
-    EXPECT_NEAR(tet.volume(), 1.0 / 6.0, 1e-12);
+    });
+    Tetrahedron tet{vertices};
+    EXPECT_NEAR(tet.get_volume(), 1.0 / 6.0, 1e-12);
 }

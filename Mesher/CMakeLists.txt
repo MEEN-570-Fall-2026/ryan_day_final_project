@@ -18,6 +18,7 @@ target_link_libraries(Mesher
     PUBLIC
         Modeler
         Interpreter
+        MathHelpers
         Eigen3::Eigen
         
 )
