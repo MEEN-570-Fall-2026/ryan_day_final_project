@@ -65,7 +65,7 @@ TEST(StiffnessMatrix, GivenAUnitTetrahedronAndAnIsotropicMaterial_WhenComputingS
     }
 }
 
-TEST(ElementStiffnessMatrix, GivenAUnitTetrahedronAndAMaterial_WhenComputingStiffnessMatrix_ExpectSymmetricMatrix)
+TEST(StiffnessMatrix, GivenAUnitTetrahedronAndAMaterial_WhenComputingStiffnessMatrix_ExpectSymmetricMatrix)
 {
     Tetrahedron tet{make_stiffness_test_vertices()};
 
@@ -84,7 +84,7 @@ TEST(ElementStiffnessMatrix, GivenAUnitTetrahedronAndAMaterial_WhenComputingStif
     }
 }
 
-TEST(ElementStiffnessMatrix, GivenMaterialsWithSamePoissonsRatioAndDoubledModulusOfElasticity_WhenComputingStiffnessMatrices_ExpectEntriesToDouble)
+TEST(StiffnessMatrix, GivenMaterialsWithSamePoissonsRatioAndDoubledModulusOfElasticity_WhenComputingStiffnessMatrices_ExpectEntriesToDouble)
 {
     Tetrahedron tet{make_stiffness_test_vertices()};
 
@@ -109,7 +109,7 @@ TEST(ElementStiffnessMatrix, GivenMaterialsWithSamePoissonsRatioAndDoubledModulu
     }
 }
 
-TEST(ElementStiffnessMatrix, GivenATetrahedronAndAUniformTranslation_WhenApplyingStiffnessMatrix_ExpectZeroNodalForces)
+TEST(StiffnessMatrix, GivenATetrahedronAndAUniformTranslation_WhenApplyingStiffnessMatrix_ExpectZeroNodalForces)
 {
     Tetrahedron tet{make_stiffness_test_vertices()};
 
@@ -132,7 +132,7 @@ TEST(ElementStiffnessMatrix, GivenATetrahedronAndAUniformTranslation_WhenApplyin
     }
 }
 
-TEST(ElementStiffnessMatrix, GivenAUniformlyScaledTetrahedronAndAMaterial_WhenComputingStiffnessMatrix_ExpectStiffnessToScaleLinearly)
+TEST(StiffnessMatrix, GivenAUniformlyScaledTetrahedronAndAMaterial_WhenComputingStiffnessMatrix_ExpectStiffnessToScaleLinearly)
 {
     Tetrahedron unitTet{make_stiffness_test_vertices(1.0)};
     Tetrahedron scaledTet{make_stiffness_test_vertices(2.0)};
@@ -154,7 +154,7 @@ TEST(ElementStiffnessMatrix, GivenAUniformlyScaledTetrahedronAndAMaterial_WhenCo
     }
 }
 
-TEST(ElementStiffnessMatrix, GivenAUnitTetrahedronAndANodalDisplacement_WhenComputingStrainEnergy_ExpectNonnegativeEnergy)
+TEST(StiffnessMatrix, GivenAUnitTetrahedronAndANodalDisplacement_WhenComputingStrainEnergy_ExpectNonnegativeEnergy)
 {
     Tetrahedron tet{make_stiffness_test_vertices()};
 
