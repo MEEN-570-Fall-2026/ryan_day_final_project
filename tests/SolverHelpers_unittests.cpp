@@ -3,7 +3,22 @@
 #include "Point.hpp"
 #include "Tetrahedron.hpp"
 
+TEST(SolverHelpers, GivenATetrahedronAndAPointEncapsulatedByTet_WhenComputingBarycentric_ExpectCorrectBarycentricComputed) {
+    std::vector<std::shared_ptr<Point>> vertices = {
+        std::make_shared<Point>(Point{0, 0, 0}),
+        std::make_shared<Point>(Point{1, 0, 0}),
+        std::make_shared<Point>(Point{1, 1, 0}),
+        std::make_shared<Point>(Point{1, 1, 1})
+    };
+    Tetrahedron tet{vertices};
+    Point point{0.5, 0.5, 0.5};
 
+    std::vector<double> computedBarycentric = SolverHelpers::compute_barycentric(tet, point);
+
+    std::vector<double> expectedBarycentric = {0.5, 0, 0, 0.5};
+    
+    ASSERT_EQ(computedBarycentric, expectedBarycentric);
+}
 
 TEST(SolverHelpers, GivenATetrahedronAndAPoint_WhenCheckingIfTetContainsPoint_ExpectPositiveContainCheck)
 {
