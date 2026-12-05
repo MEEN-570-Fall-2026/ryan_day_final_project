@@ -79,7 +79,7 @@ TEST(StructuralSolver, GivenAMesh_WhenAssigningPointConstraint_ExpectConstraintC
     ASSERT_EQ(structuralConstraints.size(), 1);
 
     const auto& retrievedConstraint = *structuralConstraints[0];
-    ASSERT_EQ(retrievedConstraint.get_constraint_location(), constraintPoint);
+    ASSERT_EQ(*retrievedConstraint.get_constraint_location(), constraintPoint);
     ASSERT_EQ(retrievedConstraint.get_x_displacement(), 0);
     ASSERT_EQ(retrievedConstraint.get_y_displacement(), 0);
     ASSERT_EQ(retrievedConstraint.get_z_displacement(), 0);
@@ -103,7 +103,7 @@ TEST(StructuralSolver, GivenAMesh_WhenAssigningAPointConstraintInOneDimension_Ex
     ASSERT_EQ(structuralConstraints.size(), 1);
 
     const auto& retrievedConstraint = *structuralConstraints[0];
-    ASSERT_EQ(retrievedConstraint.get_constraint_location(), constraintPoint);
+    ASSERT_EQ(*retrievedConstraint.get_constraint_location(), constraintPoint);
     ASSERT_EQ(retrievedConstraint.get_x_displacement(), 0);
     ASSERT_THROW(retrievedConstraint.get_y_displacement(), UnassignedConstraintException);
     ASSERT_THROW(retrievedConstraint.get_z_displacement(), UnassignedConstraintException);
@@ -135,19 +135,19 @@ TEST(StructuralSolver, GivenAMesh_WhenAssigningMultiplePointConstraints_ExpectCo
     ASSERT_EQ(structuralConstraints.size(), 3);
 
     const auto& retrievedConstraint1 = *structuralConstraints[0];
-    ASSERT_EQ(retrievedConstraint1.get_constraint_location(), constraintPoint1);
+    ASSERT_EQ(*retrievedConstraint1.get_constraint_location(), constraintPoint1);
     ASSERT_EQ(retrievedConstraint1.get_x_displacement(), 0);
     ASSERT_EQ(retrievedConstraint1.get_y_displacement(), 0);
     ASSERT_EQ(retrievedConstraint1.get_z_displacement(), 0);
 
     const auto& retrievedConstraint2 = *structuralConstraints[1];
-    ASSERT_EQ(retrievedConstraint2.get_constraint_location(), constraintPoint2);
+    ASSERT_EQ(*retrievedConstraint2.get_constraint_location(), constraintPoint2);
     ASSERT_THROW(retrievedConstraint2.get_x_displacement(), UnassignedConstraintException);
     ASSERT_EQ(retrievedConstraint2.get_y_displacement(), 0);
     ASSERT_EQ(retrievedConstraint2.get_z_displacement(), 0);
 
     const auto& retrievedConstraint3 = *structuralConstraints[2];
-    ASSERT_EQ(retrievedConstraint3.get_constraint_location(), constraintPoint3);
+    ASSERT_EQ(*retrievedConstraint3.get_constraint_location(), constraintPoint3);
     ASSERT_THROW(retrievedConstraint3.get_x_displacement(), UnassignedConstraintException);
     ASSERT_THROW(retrievedConstraint3.get_y_displacement(), UnassignedConstraintException);
     ASSERT_EQ(retrievedConstraint3.get_z_displacement(), 0);
@@ -207,7 +207,8 @@ TEST(StructuralSolver, GivenAMesh_WhenAlligningConstraintsWithNodes_ExpectConstr
     auto structuralConstraints = downcast_vector<StructuralPointConstraint>(constraints);
 
     ASSERT_EQ(structuralConstraints.size(), 3);
-    ASSERT_EQ(structuralConstraints[0]->get_constraint_location(), expected1);
-    ASSERT_EQ(structuralConstraints[1]->get_constraint_location(), expected2);
-    ASSERT_EQ(structuralConstraints[2]->get_constraint_location(), expected3);
+    ASSERT_EQ(*structuralConstraints[0]->get_constraint_location(), expected1);
+    ASSERT_EQ(*structuralConstraints[1]->get_constraint_location(), expected2);
+    ASSERT_EQ(*structuralConstraints[2]->get_constraint_location(), expected3);
 }
+

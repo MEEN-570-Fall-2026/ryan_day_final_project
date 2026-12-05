@@ -159,8 +159,6 @@ Eigen::SparseMatrix<double> SolverHelpers::assemble_global_stiffness_matrix(Mesh
     return globalStiffness;
 }
 
-
-
 Eigen::VectorXd SolverHelpers::get_global_force_vector(std::vector<PointLoad>& loads, Mesh& mesh)
 {
     std::vector<std::shared_ptr<Point>> nodes = mesh.get_point_cloud();
@@ -178,4 +176,23 @@ Eigen::VectorXd SolverHelpers::get_global_force_vector(std::vector<PointLoad>& l
         }
     }
     return globalForceVector;
+}
+
+std::map<int, double> SolverHelpers::create_constrained_dof_map(Mesh& mesh, const std::vector<std::shared_ptr<PointConstraint>>& constraints)
+{
+    std::vector<std::shared_ptr<Point>> nodes = mesh.get_point_cloud();
+    std::map<int, double> constrainedDofs;
+    for (std::shared_ptr<PointConstraint> constraint : constraints)
+    {
+        auto structuralConstraint = std::dynamic_pointer_cast<StructuralPointConstraint>(constraint);
+        if (!structuralConstraint)
+        {
+            throw std::invalid_argument("Expected a StructuralPointConstraint");
+        }
+        int nodeIndex = mesh.lookup_point_index(structuralConstraint->get_constraint_location());
+        constrainedDofs[nodeIndex * 3] = structuralConstraint->get_x_displacement();
+        constrainedDofs[nodeIndex * 3 + 1] = structuralConstraint->get_y_displacement();
+        constrainedDofs[nodeIndex * 3 + 2] = structuralConstraint->get_z_displacement();
+    }
+    return constrainedDofs;
 }

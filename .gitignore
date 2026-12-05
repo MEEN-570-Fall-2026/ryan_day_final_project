@@ -40,5 +40,5 @@ CMakeLists.txt.user
 CMakePresets.json
 Launch.json
 
-.vscode
+.vscode/
 .DS_Store
