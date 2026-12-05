@@ -8,7 +8,7 @@
 #include <map>
 #include "StructuralSolver.hpp"
 
-TEST(ConstrainedDisplacementVector, GivenAMeshAndConstraint_WhenCreatingPerscribedConstraints_ExpectConstrainedDOFMapCreatedCorrectly)
+TEST(ConstrainedDisplacementVector, GivenAMeshAndConstraintInAllDirections_WhenCreatingPerscribedConstraints_ExpectConstrainedDOFMapCreatedCorrectly)
 {
     Cube cube{1, 1, 1};
     Mesher mesher;
@@ -25,6 +25,27 @@ TEST(ConstrainedDisplacementVector, GivenAMeshAndConstraint_WhenCreatingPerscrib
         {0, 0},
         {1, 0},
         {2, 0}
+    };
+
+    ASSERT_EQ(actual, expected);
+}
+
+TEST(ConstrainedDisplacementVector, GivenAMeshAndConstraintInTwoDirections_WhenCreatingPerscribedConstraints_ExpectConstrainedDOFMapCreatedCorrectly)
+{
+    Cube cube{1, 1, 1};
+    Mesher mesher;
+    StructuralSolver solver{mesher};
+    std::shared_ptr<Mesh> mesh = mesher.create_mesh(cube, 1, 1, 1);
+    std::vector<std::shared_ptr<Point>> nodes = mesh->get_point_cloud();
+    StructuralPointConstraint constraint{*nodes[0], 1, std::nullopt, 0.5};
+    solver.add_constraint_to_mesh(mesh, constraint);
+    solver.allign_constraints();
+    
+    std::map<int, double> actual = SolverHelpers::create_constrained_dof_map(*mesh, solver.get_mesh_constraints(mesh));
+
+    std::map<int, double> expected = {
+        {0, 1},
+        {2, 0.5}
     };
 
     ASSERT_EQ(actual, expected);
