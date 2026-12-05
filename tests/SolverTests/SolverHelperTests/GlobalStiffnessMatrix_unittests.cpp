@@ -109,3 +109,87 @@ TEST(GlobalStiffnessMatrix, GivenNoTetrahedra_WhenAssembling_ExpectSizedZeroMatr
    EXPECT_EQ(globalStiffness.cols(), 24);
    EXPECT_EQ(globalStiffness.nonZeros(), 0);
 }
+
+TEST(GlobalStiffnessMatrix, GivenSymmetricElementMatrix_WhenAssembling_ExpectGlobalMatrixToBeSymmetric)
+{
+   auto mesh = make_unit_cube_mesh();
+   const auto& nodes = mesh->get_point_cloud();
+
+   Tetrahedron tet{std::vector<std::shared_ptr<Point>>{
+       nodes[0], nodes[1], nodes[2], nodes[4]
+   }};
+
+   Eigen::Matrix<double, 12, 12> elementStiffness;
+   for (int row = 0; row < 12; ++row) {
+       for (int col = 0; col < 12; ++col) {
+           elementStiffness(row, col) = row + col + 1.0;
+       }
+   }
+
+   std::vector<Tetrahedron> tets{tet};
+   std::vector<Eigen::Matrix<double, 12, 12>> elementStiffnesses{
+       elementStiffness
+   };
+
+   const auto globalStiffness =
+       SolverHelpers::assemble_global_stiffness_matrix(
+           *mesh, tets, elementStiffnesses);
+
+   Eigen::SparseMatrix<double> transposed = globalStiffness.transpose();
+   EXPECT_TRUE((globalStiffness - transposed).norm() < 1e-12);
+}
+
+TEST(GlobalStiffnessMatrix, GivenMismatchedTetrahedronAndMatrixCounts_WhenAssembling_ExpectInvalidArgument)
+{
+   auto mesh = make_unit_cube_mesh();
+   const auto& nodes = mesh->get_point_cloud();
+
+   Tetrahedron tet{std::vector<std::shared_ptr<Point>>{
+       nodes[0], nodes[1], nodes[2], nodes[4]
+   }};
+
+   Eigen::Matrix<double, 12, 12> elementStiffness;
+   elementStiffness.setZero();
+
+   std::vector<Tetrahedron> tets{tet, tet};
+   std::vector<Eigen::Matrix<double, 12, 12>> elementStiffnesses{
+       elementStiffness
+   };
+
+   EXPECT_THROW(
+       SolverHelpers::assemble_global_stiffness_matrix(
+           *mesh, tets, elementStiffnesses),
+       std::invalid_argument
+   );
+}
+
+TEST(GlobalStiffnessMatrix, GivenLargerMesh_WhenAssembling_ExpectMatrixSizedForThreeDofsPerNode)
+{
+   Cube cube{2.0, 1.0, 1.0};
+   Mesher mesher;
+   auto mesh = mesher.create_mesh(cube, 1.0, 1.0, 1.0);
+
+   ASSERT_EQ(mesh->get_point_cloud().size(), 12);
+
+   const auto& nodes = mesh->get_point_cloud();
+   Tetrahedron tet{std::vector<std::shared_ptr<Point>>{
+       nodes[1], nodes[2], nodes[4], nodes[7]
+   }};
+
+   Eigen::Matrix<double, 12, 12> elementStiffness;
+   elementStiffness.setZero();
+   elementStiffness(0, 0) = 5.0;
+
+   std::vector<Tetrahedron> tets{tet};
+   std::vector<Eigen::Matrix<double, 12, 12>> elementStiffnesses{
+       elementStiffness
+   };
+
+   const auto globalStiffness =
+       SolverHelpers::assemble_global_stiffness_matrix(
+           *mesh, tets, elementStiffnesses);
+
+   EXPECT_EQ(globalStiffness.rows(), 36);
+   EXPECT_EQ(globalStiffness.cols(), 36);
+   EXPECT_DOUBLE_EQ(globalStiffness.coeff(3, 3), 5.0);
+}
