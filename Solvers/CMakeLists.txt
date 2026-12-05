@@ -40,6 +40,8 @@ target_sources(Solvers
         ${MATERIALS_HEADERS}
         UnassignedMaterialException.hpp
         UnboundedPointException.hpp
+        OverlappingConstraintException.hpp
+        UnassignedConstraintException.hpp
 )
 target_compile_features(Solvers PRIVATE cxx_std_20)
 
