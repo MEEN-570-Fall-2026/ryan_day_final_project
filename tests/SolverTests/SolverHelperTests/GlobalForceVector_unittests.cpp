@@ -5,6 +5,7 @@
 #include "loads/PointLoad.hpp"
 #include "SolverHelpers.hpp"
 #include <memory>
+#include "UnboundedPointException.hpp"
 
 namespace
 {
@@ -116,6 +117,118 @@ TEST(GlobalForceVector, GivenNoLoads_WhenCreatingVector_ExpectZeroVectorWithThre
 {
    auto mesh = make_unit_mesh();
    std::vector<PointLoad> loads;
+
+   const Eigen::VectorXd actual =
+       SolverHelpers::get_global_force_vector(loads, *mesh);
+
+   ASSERT_EQ(actual.size(), 24);
+   EXPECT_NEAR(actual.norm(), 0.0, 1e-12);
+}
+
+TEST(GlobalForceVector, GivenLoadOnSharedCubeFace_WhenCreatingVector_ExpectForceAppliedOnlyToFaceNodes)
+{
+   Cube cube{2.0, 1.0, 1.0};
+   Mesher mesher;
+   auto mesh = mesher.create_mesh(cube, 1.0, 1.0, 1.0);
+
+   // The two cubes share the face x = 0.
+   const Eigen::Vector3d appliedForce{6.0, -3.0, 9.0};
+   std::vector<PointLoad> loads{
+       PointLoad{Point{0.0, 0.0, 0.0},
+                 appliedForce[0], appliedForce[1], appliedForce[2]}
+   };
+
+   const Eigen::VectorXd actual =
+       SolverHelpers::get_global_force_vector(loads, *mesh);
+
+   const auto& nodes = mesh->get_point_cloud();
+   ASSERT_EQ(actual.size(), 3 * static_cast<Eigen::Index>(nodes.size()));
+
+   Eigen::Vector3d resultant = Eigen::Vector3d::Zero();
+
+   for (Eigen::Index nodeIndex = 0;
+        nodeIndex < static_cast<Eigen::Index>(nodes.size());
+        ++nodeIndex)
+   {
+       const Eigen::Index baseDof = 3 * nodeIndex;
+       const Eigen::Vector3d nodalForce{
+           actual[baseDof], actual[baseDof + 1], actual[baseDof + 2]
+       };
+
+       resultant += nodalForce;
+
+       if (std::abs(nodes[nodeIndex]->x()) > 1e-12) {
+           EXPECT_NEAR(nodalForce.norm(), 0.0, 1e-12);
+       }
+   }
+
+   EXPECT_NEAR(resultant[0], appliedForce[0], 1e-12);
+   EXPECT_NEAR(resultant[1], appliedForce[1], 1e-12);
+   EXPECT_NEAR(resultant[2], appliedForce[2], 1e-12);
+}
+
+TEST(GlobalForceVector, GivenTwoLoads_WhenCreatingCombinedVector_ExpectSuperposition)
+{
+   Cube cube{1.0, 1.0, 1.0};
+   Mesher mesher;
+   auto mesh = mesher.create_mesh(cube, 1.0, 1.0, 1.0);
+   const auto& points = mesh->get_point_cloud();
+
+   std::vector<PointLoad> firstLoad{
+       PointLoad{*points[0], 1.0, -2.0, 3.0}
+   };
+   std::vector<PointLoad> secondLoad{
+       PointLoad{*points[7], -4.0, 5.0, 6.0}
+   };
+   std::vector<PointLoad> bothLoads{
+       firstLoad[0], secondLoad[0]
+   };
+
+   const Eigen::VectorXd firstVector =
+       SolverHelpers::get_global_force_vector(firstLoad, *mesh);
+   const Eigen::VectorXd secondVector =
+       SolverHelpers::get_global_force_vector(secondLoad, *mesh);
+   const Eigen::VectorXd combinedVector =
+       SolverHelpers::get_global_force_vector(bothLoads, *mesh);
+
+   ASSERT_EQ(combinedVector.size(), firstVector.size());
+   ASSERT_EQ(combinedVector.size(), secondVector.size());
+
+   for (Eigen::Index i = 0; i < combinedVector.size(); ++i) {
+       EXPECT_NEAR(
+           combinedVector[i],
+           firstVector[i] + secondVector[i],
+           1e-12
+       );
+   }
+}
+
+TEST(GlobalForceVector, GivenLoadOutsideMesh_WhenCreatingVector_ExpectUnboundPointException)
+{
+   Cube cube{1.0, 1.0, 1.0};
+   Mesher mesher;
+   auto mesh = mesher.create_mesh(cube, 1.0, 1.0, 1.0);
+
+   std::vector<PointLoad> loads{
+       PointLoad{Point{10.0, 10.0, 10.0}, 1.0, 2.0, 3.0}
+   };
+
+   EXPECT_THROW(
+       SolverHelpers::get_global_force_vector(loads, *mesh),
+       UnboundedPointException
+   );
+}
+
+TEST(GlobalForceVector, GivenZeroMagnitudeLoad_WhenCreatingVector_ExpectZeroVector)
+{
+   Cube cube{1.0, 1.0, 1.0};
+   Mesher mesher;
+   auto mesh = mesher.create_mesh(cube, 1.0, 1.0, 1.0);
+   const auto& points = mesh->get_point_cloud();
+
+   std::vector<PointLoad> loads{
+       PointLoad{*points[3], 0.0, 0.0, 0.0}
+   };
 
    const Eigen::VectorXd actual =
        SolverHelpers::get_global_force_vector(loads, *mesh);
