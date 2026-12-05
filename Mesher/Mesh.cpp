@@ -24,7 +24,7 @@ const std::vector<std::shared_ptr<Point>>& Mesh::get_point_cloud() const
     return pointGrid;
 }
 
-int Mesh::lookup_point_index(std::shared_ptr<Point>& point)
+int Mesh::lookup_point_index(const std::shared_ptr<Point>& point) const
 {
     const auto it = pointIndexLookupMap.find(point);
     if (it == pointIndexLookupMap.end()) {

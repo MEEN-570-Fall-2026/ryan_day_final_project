@@ -4,6 +4,8 @@
 #include "StandardVectorToEigenHelpers.hpp"
 #include <array>
 #include <vector>
+#include <memory>
+#include "UnboundedPointException.hpp"
 
 
 
@@ -44,6 +46,22 @@ bool SolverHelpers::check_tet_encapsulates_point(Tetrahedron& tet, Point& point)
         }
     }
     return true;
+}
+
+Tetrahedron SolverHelpers::get_tetrahedron_encapsulating_point(Mesh& mesh, Point& point)
+{
+    std::vector<std::shared_ptr<TetrahedraCube>> tetCubes = mesh.get_tetrahedra_cubes();
+    for (auto tetCube : tetCubes)
+    {
+        for (auto tet : tetCube->get_tetrahedra())
+        {
+            if (check_tet_encapsulates_point(tet, point))
+            {
+                return tet;
+            }
+        }
+    }
+    throw UnboundedPointException("Point not encapsulated by mesh!");
 }
 
 std::map<std::shared_ptr<Point>, std::vector<double>> SolverHelpers::distribute_vector_across_tet_vertices(Tetrahedron& tet, Point& vectorPoint, std::vector<double> vector)
@@ -139,4 +157,25 @@ Eigen::SparseMatrix<double> SolverHelpers::assemble_global_stiffness_matrix(Mesh
     globalStiffness.setFromTriplets(triplets.begin(), triplets.end());
     globalStiffness.makeCompressed();
     return globalStiffness;
+}
+
+
+
+Eigen::VectorXd SolverHelpers::get_global_force_vector(std::vector<PointLoad>& loads, Mesh& mesh)
+{
+    std::vector<std::shared_ptr<Point>> nodes = mesh.get_point_cloud();
+    Eigen::VectorXd globalForceVector = Eigen::VectorXd::Zero(nodes.size() * 3);
+    for (PointLoad load : loads)
+    {
+        Point loadLocation = load.get_load_location();
+        Tetrahedron tet = get_tetrahedron_encapsulating_point(mesh, loadLocation);
+        std::map<std::shared_ptr<Point>, std::vector<double>> distributedVectors = distribute_vector_across_tet_vertices(tet, loadLocation, load.get_load_vector());
+        for (const auto& [point, loadVector] : distributedVectors) {
+            int loadNodeIndex = mesh.lookup_point_index(point);
+            globalForceVector[loadNodeIndex * 3] += loadVector[0];
+            globalForceVector[loadNodeIndex * 3 + 1] += loadVector[1];
+            globalForceVector[loadNodeIndex * 3 + 2] += loadVector[2];
+        }
+    }
+    return globalForceVector;
 }

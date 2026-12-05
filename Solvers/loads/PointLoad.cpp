@@ -6,7 +6,7 @@ PointLoad::PointLoad(Point point, double xLoad, double yLoad, double zLoad) :
 {
 }
 
-const Point PointLoad::get_load_location() const
+Point PointLoad::get_load_location()
 {
     return loadLocation;
 }

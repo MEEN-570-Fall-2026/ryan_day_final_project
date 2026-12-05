@@ -16,7 +16,7 @@ class Mesh{
         Mesh(std::vector<PointPointers> objectVertices, double elementXSize, double elementYSize, double elementZSize);
         std::vector<TetCubePointers> get_tetrahedra_cubes() const;
         const std::vector<std::shared_ptr<Point>>& get_point_cloud() const;
-        int lookup_point_index(std::shared_ptr<Point>& point);
+        int lookup_point_index(const std::shared_ptr<Point>& point) const;
 
         std::shared_ptr<Point> get_closest_node(Point point);
 

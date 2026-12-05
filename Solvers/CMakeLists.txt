@@ -39,6 +39,7 @@ target_sources(Solvers
         ${CONSTRAINTS_HEADERS}
         ${MATERIALS_HEADERS}
         UnassignedMaterialException.hpp
+        UnboundedPointException.hpp
 )
 target_compile_features(Solvers PRIVATE cxx_std_20)
 
