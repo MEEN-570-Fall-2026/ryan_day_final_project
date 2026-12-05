@@ -6,6 +6,7 @@
 #include <vector>
 #include <memory>
 #include "UnboundedPointException.hpp"
+#include "UnassignedConstraintException.hpp"
 
 
 
@@ -190,9 +191,15 @@ std::map<int, double> SolverHelpers::create_constrained_dof_map(Mesh& mesh, cons
             throw std::invalid_argument("Expected a StructuralPointConstraint");
         }
         int nodeIndex = mesh.lookup_point_index(structuralConstraint->get_constraint_location());
-        constrainedDofs[nodeIndex * 3] = structuralConstraint->get_x_displacement();
-        constrainedDofs[nodeIndex * 3 + 1] = structuralConstraint->get_y_displacement();
-        constrainedDofs[nodeIndex * 3 + 2] = structuralConstraint->get_z_displacement();
+        try {
+            constrainedDofs[nodeIndex * 3] = structuralConstraint->get_x_displacement();
+        } catch (UnassignedConstraintException){}
+        try {
+            constrainedDofs[nodeIndex * 3 + 1] = structuralConstraint->get_y_displacement();
+        } catch (UnassignedConstraintException){}
+        try {
+            constrainedDofs[nodeIndex * 3 + 2] = structuralConstraint->get_z_displacement();
+        } catch (UnassignedConstraintException){}
     }
     return constrainedDofs;
 }

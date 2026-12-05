@@ -50,3 +50,19 @@ TEST(ConstrainedDisplacementVector, GivenAMeshAndConstraintInTwoDirections_WhenC
 
     ASSERT_EQ(actual, expected);
 }
+
+TEST(ConstrainedDisplacementVector, GivenAMeshAndConstraintNoDirections_WhenCreatingPerscribedConstraints_ExpectConstrainedDOFMapCreatedCorrectly)
+{
+    Cube cube{1, 1, 1};
+    Mesher mesher;
+    StructuralSolver solver{mesher};
+    std::shared_ptr<Mesh> mesh = mesher.create_mesh(cube, 1, 1, 1);
+    std::vector<std::shared_ptr<Point>> nodes = mesh->get_point_cloud();
+    StructuralPointConstraint constraint{*nodes[0], std::nullopt, std::nullopt, std::nullopt};
+    solver.add_constraint_to_mesh(mesh, constraint);
+    solver.allign_constraints();
+    
+    std::map<int, double> actual = SolverHelpers::create_constrained_dof_map(*mesh, solver.get_mesh_constraints(mesh));
+
+    ASSERT_EQ(actual.size(), 0);
+}
