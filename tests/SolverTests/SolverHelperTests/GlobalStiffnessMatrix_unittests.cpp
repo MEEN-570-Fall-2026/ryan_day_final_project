@@ -7,6 +7,54 @@
 #include "StructuralSolver.hpp"
 
 
+namespace
+{
+    std::shared_ptr<Mesh> make_unit_cube_mesh()
+    {
+        Cube cube{1.0, 1.0, 1.0};
+        Mesher mesher;
+        return mesher.create_mesh(cube, 1.0, 1.0, 1.0);
+    }
+}
+
+TEST(GlobalStiffnessMatrix, GivenTwoTetrahedraSharingNodes_WhenAssembling_ExpectContributionsToBeSummed)
+{
+    auto mesh = make_unit_cube_mesh();
+    const auto& nodes = mesh->get_point_cloud();
+
+    Tetrahedron tetA{std::vector<std::shared_ptr<Point>>{
+        nodes[0], nodes[1], nodes[2], nodes[4]
+    }};
+    Tetrahedron tetB{std::vector<std::shared_ptr<Point>>{
+        nodes[7], nodes[4], nodes[1], nodes[2]
+    }};
+
+    Eigen::Matrix<double, 12, 12> stiffnessA;
+    stiffnessA.setZero();
+    stiffnessA(3, 3) = 5.0;   
+    stiffnessA(3, 6) = 2.0;  
+    stiffnessA(6, 3) = 2.0;
+
+    Eigen::Matrix<double, 12, 12> stiffnessB;
+    stiffnessB.setZero();
+    stiffnessB(6, 6) = 7.0; 
+    stiffnessB(6, 9) = 3.0; 
+    stiffnessB(9, 6) = 3.0;
+
+    std::vector<Tetrahedron> tets{tetA, tetB};
+    std::vector<Eigen::Matrix<double, 12, 12>> elementStiffnesses{
+        stiffnessA, stiffnessB
+    };
+
+    const auto globalStiffness =
+        SolverHelpers::assemble_global_stiffness_matrix(
+            *mesh, tets, elementStiffnesses);
+
+    EXPECT_DOUBLE_EQ(globalStiffness.coeff(3, 3), 12.0);
+    EXPECT_DOUBLE_EQ(globalStiffness.coeff(3, 6), 5.0);
+    EXPECT_DOUBLE_EQ(globalStiffness.coeff(6, 3), 5.0);
+}
+
 TEST(GlobalStiffnessMatrix, GivenOneTetrahedron_WhenAssembling_ExpectElementEntriesAtMappedGlobalDofs)
 {
     Cube cube{1.0, 1.0, 1.0};
@@ -44,4 +92,20 @@ TEST(GlobalStiffnessMatrix, GivenOneTetrahedron_WhenAssembling_ExpectElementEntr
     EXPECT_DOUBLE_EQ(globalStiffness.coeff(14, 0), 3.0);
     EXPECT_DOUBLE_EQ(globalStiffness.coeff(14, 14), 7.0);
     EXPECT_DOUBLE_EQ(globalStiffness.coeff(9, 9), 0.0);
-    }
+}
+
+TEST(GlobalStiffnessMatrix, GivenNoTetrahedra_WhenAssembling_ExpectSizedZeroMatrix)
+{
+   auto mesh = make_unit_cube_mesh();
+
+   std::vector<Tetrahedron> tets;
+   std::vector<Eigen::Matrix<double, 12, 12>> elementStiffnesses;
+
+   const auto globalStiffness =
+       SolverHelpers::assemble_global_stiffness_matrix(
+           *mesh, tets, elementStiffnesses);
+
+   EXPECT_EQ(globalStiffness.rows(), 24);
+   EXPECT_EQ(globalStiffness.cols(), 24);
+   EXPECT_EQ(globalStiffness.nonZeros(), 0);
+}
