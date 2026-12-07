@@ -235,3 +235,16 @@ std::map<int, double> SolverHelpers::create_constrained_dof_map(Mesh& mesh, cons
     }
     return constrainedDofs;
 }
+
+std::vector<int> SolverHelpers::create_free_dofs_list(int totalDofs, std::map<int, double> constrainedDofs)
+{
+    std::vector<int> freeDofs;
+    for (int i = 0; i < totalDofs; i++)
+    {
+        if (!constrainedDofs.contains(i)) 
+        {
+            freeDofs.push_back(i);
+        }
+    }
+    return freeDofs;
+}

@@ -194,7 +194,7 @@ TEST(FreeDofList, GivenPartiallyConstrainedDofs_WhenCreatingList_ExpectOnlyUncon
         {2, 0.25},
         {7, -0.5}
     };
-    std::vector<int> actual = SolverHelpers::create_free_dof_list(totalDofs, prescribedDofs);
+    std::vector<int> actual = SolverHelpers::create_free_dofs_list(totalDofs, prescribedDofs);
     std::vector<int> expected{1, 3, 4, 5, 6, 8};
     EXPECT_EQ(actual, expected);
 }
