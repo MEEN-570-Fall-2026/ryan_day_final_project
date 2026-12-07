@@ -170,22 +170,6 @@ TEST(ConstrainedDofMap, GivenSeparateConstraintsOnSameNode_WhenCreatingMap_Expec
     EXPECT_EQ(actual, expected);
 }
 
-TEST(ConstrainedDofMap, GivenRepeatedIdenticalConstraint_WhenCreatingMap_ExpectOneEntry)
-{
-    auto mesh = make_unit_mesh();
-    const auto& nodes = mesh->get_point_cloud();
-
-    std::vector<StructuralPointConstraint> constraints{
-        StructuralPointConstraint{*nodes[0], 1.0, std::nullopt, std::nullopt},
-        StructuralPointConstraint{*nodes[0], 1.0, std::nullopt, std::nullopt}
-    };
-
-    const auto actual = make_constraint_map(mesh, constraints);
-    const std::map<int, double> expected{{0, 1.0}};
-
-    EXPECT_EQ(actual, expected);
-}
-
 TEST(ConstrainedDofMap, GivenConflictingValuesForSameDof_WhenCreatingMap_ExpectInvalidArgument)
 {
     auto mesh = make_unit_mesh();

@@ -23,6 +23,8 @@ namespace SolverHelpers {
     std::array<int, 12> compute_global_3_degrees_of_freedom_array(Mesh& mesh, Tetrahedron& tet);
     Eigen::SparseMatrix<double> assemble_global_stiffness_matrix(Mesh& mesh, std::vector<Tetrahedron> tets, std::vector<Eigen::Matrix<double, 12, 12>>& elementStiffnesses);
     Eigen::VectorXd get_global_force_vector(std::vector<PointLoad>& loads, Mesh& mesh);
+    void check_throw_overlapping_constraint_exception(std::map<int, double>& constraintMap, StructuralPointConstraint& constraint, int mapConstraintIndex);
+    void add_constraint_to_constraint_map(std::map<int, double>& constraintMap, StructuralPointConstraint& constraint, Mesh& mesh);
     std::map<int, double> create_constrained_dof_map(Mesh& mesh, const std::vector<std::shared_ptr<PointConstraint>>& constraints);
 };
 

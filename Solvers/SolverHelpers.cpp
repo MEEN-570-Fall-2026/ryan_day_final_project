@@ -7,6 +7,7 @@
 #include <memory>
 #include "UnboundedPointException.hpp"
 #include "UnassignedConstraintException.hpp"
+#include "OverlappingConstraintException.hpp"
 
 
 
@@ -179,6 +180,46 @@ Eigen::VectorXd SolverHelpers::get_global_force_vector(std::vector<PointLoad>& l
     return globalForceVector;
 }
 
+void SolverHelpers::check_throw_overlapping_constraint_exception(std::map<int, double>& constraintMap, StructuralPointConstraint& constraint, int mapConstraintIndex)
+{
+    try {
+        if (constraintMap.contains(mapConstraintIndex) && constraint.get_x_displacement())
+        {
+            throw OverlappingConstraintException("X direction already constrained!");
+        }
+    }
+    catch (UnassignedConstraintException) {}
+    try {
+        if (constraintMap.contains(mapConstraintIndex + 1) && constraint.get_y_displacement())
+        {
+            throw OverlappingConstraintException("Y direction already constrained!");
+        }
+    }
+    catch (UnassignedConstraintException) {}
+    try {
+        if (constraintMap.contains(mapConstraintIndex + 2) && constraint.get_z_displacement())
+        {
+            throw OverlappingConstraintException("Z direction already constrained!");
+        }
+    }
+    catch (UnassignedConstraintException) {}
+}
+
+void SolverHelpers::add_constraint_to_constraint_map(std::map<int, double>& constraintMap, StructuralPointConstraint& constraint, Mesh& mesh)
+{
+    int nodeIndex = mesh.lookup_point_index(constraint.get_constraint_location());
+    check_throw_overlapping_constraint_exception(constraintMap, constraint, nodeIndex * 3);
+    try {
+        constraintMap[nodeIndex * 3] = constraint.get_x_displacement();
+    } catch (UnassignedConstraintException){}
+    try {
+        constraintMap[nodeIndex * 3 + 1] = constraint.get_y_displacement();
+    } catch (UnassignedConstraintException){}
+    try {
+        constraintMap[nodeIndex * 3 + 2] = constraint.get_z_displacement();
+    } catch (UnassignedConstraintException){}
+}
+
 std::map<int, double> SolverHelpers::create_constrained_dof_map(Mesh& mesh, const std::vector<std::shared_ptr<PointConstraint>>& constraints)
 {
     std::vector<std::shared_ptr<Point>> nodes = mesh.get_point_cloud();
@@ -190,16 +231,7 @@ std::map<int, double> SolverHelpers::create_constrained_dof_map(Mesh& mesh, cons
         {
             throw std::invalid_argument("Expected a StructuralPointConstraint");
         }
-        int nodeIndex = mesh.lookup_point_index(structuralConstraint->get_constraint_location());
-        try {
-            constrainedDofs[nodeIndex * 3] = structuralConstraint->get_x_displacement();
-        } catch (UnassignedConstraintException){}
-        try {
-            constrainedDofs[nodeIndex * 3 + 1] = structuralConstraint->get_y_displacement();
-        } catch (UnassignedConstraintException){}
-        try {
-            constrainedDofs[nodeIndex * 3 + 2] = structuralConstraint->get_z_displacement();
-        } catch (UnassignedConstraintException){}
+        add_constraint_to_constraint_map(constrainedDofs, *structuralConstraint, mesh);
     }
     return constrainedDofs;
 }
