@@ -36,7 +36,7 @@ namespace
     }
 }
 
-TEST(ConstrainedDisplacementVector, GivenAMeshAndConstraintInAllDirections_WhenCreatingPerscribedConstraints_ExpectConstrainedDOFMapCreatedCorrectly)
+TEST(ConstrainedDofMap, GivenAMeshAndConstraintInAllDirections_WhenCreatingPerscribedConstraints_ExpectConstrainedDOFMapCreatedCorrectly)
 {
     Cube cube{1, 1, 1};
     Mesher mesher;
@@ -58,7 +58,7 @@ TEST(ConstrainedDisplacementVector, GivenAMeshAndConstraintInAllDirections_WhenC
     ASSERT_EQ(actual, expected);
 }
 
-TEST(ConstrainedDisplacementVector, GivenAMeshAndConstraintInTwoDirections_WhenCreatingPerscribedConstraints_ExpectConstrainedDOFMapCreatedCorrectly)
+TEST(ConstrainedDofMap, GivenAMeshAndConstraintInTwoDirections_WhenCreatingPerscribedConstraints_ExpectConstrainedDOFMapCreatedCorrectly)
 {
     Cube cube{1, 1, 1};
     Mesher mesher;
@@ -79,7 +79,7 @@ TEST(ConstrainedDisplacementVector, GivenAMeshAndConstraintInTwoDirections_WhenC
     ASSERT_EQ(actual, expected);
 }
 
-TEST(ConstrainedDisplacementVector, GivenAMeshAndConstraintNoDirections_WhenCreatingPerscribedConstraints_ExpectConstrainedDOFMapCreatedCorrectly)
+TEST(ConstrainedDofMap, GivenAMeshAndConstraintNoDirections_WhenCreatingPerscribedConstraints_ExpectConstrainedDOFMapCreatedCorrectly)
 {
     Cube cube{1, 1, 1};
     Mesher mesher;
@@ -184,4 +184,17 @@ TEST(ConstrainedDofMap, GivenConflictingValuesForSameDof_WhenCreatingMap_ExpectI
         make_constraint_map(mesh, constraints),
         OverlappingConstraintException
     );
+}
+
+TEST(FreeDofList, GivenPartiallyConstrainedDofs_WhenCreatingList_ExpectOnlyUnconstrainedDofs)
+{
+    int totalDofs = 9;
+    std::map<int, double> prescribedDofs{
+        {0, 0.0},
+        {2, 0.25},
+        {7, -0.5}
+    };
+    std::vector<int> actual = SolverHelpers::create_free_dof_list(totalDofs, prescribedDofs);
+    std::vector<int> expected{1, 3, 4, 5, 6, 8};
+    EXPECT_EQ(actual, expected);
 }
