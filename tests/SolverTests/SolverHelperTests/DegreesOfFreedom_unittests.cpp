@@ -198,3 +198,51 @@ TEST(FreeDofList, GivenPartiallyConstrainedDofs_WhenCreatingList_ExpectOnlyUncon
     std::vector<int> expected{1, 3, 4, 5, 6, 8};
     EXPECT_EQ(actual, expected);
 }
+
+TEST(FreeDofList, GivenNoConstraints_WhenCreatingList_ExpectAllDofsFree)
+{
+    const std::map<int, double> prescribedDofs;
+    const std::vector<int> expected{0, 1, 2, 3, 4, 5};
+
+    const auto actual =
+        SolverHelpers::create_free_dofs_list(6, prescribedDofs);
+
+    EXPECT_EQ(actual, expected);
+}
+
+TEST(FreeDofList, GivenEveryDofConstrained_WhenCreatingList_ExpectEmptyList)
+{
+    const std::map<int, double> prescribedDofs{
+        {0, 0.0}, {1, 0.0}, {2, 0.0},
+        {3, 0.0}, {4, 0.0}, {5, 0.0}
+    };
+
+    const auto actual =
+        SolverHelpers::create_free_dofs_list(6, prescribedDofs);
+
+    EXPECT_TRUE(actual.empty());
+}
+
+TEST(FreeDofList, GivenFirstAndLastDofsConstrained_WhenCreatingList_ExpectInteriorDofs)
+{
+    const std::map<int, double> prescribedDofs{
+        {0, 0.0},
+        {5, 0.25}
+    };
+    const std::vector<int> expected{1, 2, 3, 4};
+
+    const auto actual =
+        SolverHelpers::create_free_dofs_list(6, prescribedDofs);
+
+    EXPECT_EQ(actual, expected);
+}
+
+TEST(FreeDofList, GivenZeroTotalDofsAndNoConstraints_WhenCreatingList_ExpectEmptyList)
+{
+    const std::map<int, double> prescribedDofs;
+
+    const auto actual =
+        SolverHelpers::create_free_dofs_list(0, prescribedDofs);
+
+    EXPECT_TRUE(actual.empty());
+}
