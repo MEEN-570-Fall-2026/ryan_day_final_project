@@ -521,8 +521,8 @@ TEST(StructuralSolver, GivenAffineBoundaryDisplacements_WhenSolving_ExpectExactP
 TEST(StructuralSolver, GivenCantileverBeamWithEndLoad_WhenSolving_ExpectApproximateTipDeflection)
 {
     constexpr double beamLength = 10.0;
-    constexpr double beamHeight = 1.0; // Dimension in the load direction (y)
-    constexpr double beamWidth = 1.0;  // Dimension in z
+    constexpr double beamHeight = 1.0; 
+    constexpr double beamWidth = 1.0;  
     constexpr double youngsModulus = 200.0;
     constexpr double poissonsRatio = 0.25;
     constexpr double totalLoad = 1e-3;
@@ -531,7 +531,6 @@ TEST(StructuralSolver, GivenCantileverBeamWithEndLoad_WhenSolving_ExpectApproxim
     Cube beam{beamLength, beamHeight, beamWidth};
     Mesher mesher;
 
-    // 10 elements along the beam and 4 across each cross-section dimension.
     auto mesh = mesher.create_mesh(beam, 0.3, 0.25, 0.25);
     StructuralSolver solver{mesher};
 

@@ -13,17 +13,11 @@ class StructuralSolver : public Solver {
 
         void add_load_to_mesh(std::shared_ptr<Mesh> meshSharedPtr, const PointLoad& load);
         std::vector<PointLoad> get_loads_from_mesh(std::shared_ptr<Mesh> meshSharedPtr);
-
-        enum class StructuralValue 
-        {
-            STRAIN,
-            STRESS
-        };
-
         std::vector<std::unique_ptr<Solution>> solve();
 
     private:
         std::map<std::shared_ptr<Mesh>, std::vector<PointLoad>> meshLoads;
+        std::unique_ptr<Solution> solve_single_mesh(std::shared_ptr<Mesh> mesh);
         
 
 

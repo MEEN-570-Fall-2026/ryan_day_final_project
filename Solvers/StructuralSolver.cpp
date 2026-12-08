@@ -26,7 +26,14 @@ std::vector<std::unique_ptr<Solution>> StructuralSolver::solve()
     std::vector<std::unique_ptr<Solution>> solutions;
     for (std::shared_ptr<Mesh> mesh : mesher.get_meshes())
     {
-        std::vector<Tetrahedron> tets = mesh->get_all_tets();
+        solutions.push_back(solve_single_mesh(mesh));
+    }
+    return solutions;
+}
+
+std::unique_ptr<Solution> StructuralSolver::solve_single_mesh(std::shared_ptr<Mesh> mesh)
+{
+    std::vector<Tetrahedron> tets = mesh->get_all_tets();
         IsotropicMaterial material = get_mesh_material(mesh);
         std::vector<Eigen::Matrix<double, 12, 12>> elementStiffnessMatrices;
         for (Tetrahedron tet : tets)
@@ -43,7 +50,6 @@ std::vector<std::unique_ptr<Solution>> StructuralSolver::solve()
         Eigen::VectorXd reducedForceVector = SolverHelpers::create_reduced_force_vector(globalStiffnessMatrix, globalForceVector, freeDofs, constrainedDofs);
         Eigen::VectorXd freeDisplacements = SolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForceVector);
         Eigen::VectorXd fullDisplacementVector = SolverHelpers::create_full_displacement_vector(globalStiffnessMatrix, freeDofs, freeDisplacements, constrainedDofs);
-        std::map<Tetrahedron, std::map<StructuralValue, Eigen::Matrix<double, 6, 1>>> tetStructuralValues;
         std::vector<Eigen::Matrix<double, 6, 1>> stresses;
         std::vector<Eigen::Matrix<double, 6, 1>> strains;
         for (Tetrahedron tet : tets)
@@ -58,7 +64,5 @@ std::vector<std::unique_ptr<Solution>> StructuralSolver::solve()
             stresses.push_back(SolverHelpers::compute_element_stress(tet, elementDisplacements, material));
         }
         Eigen::VectorXd reactionForces = SolverHelpers::create_reaction_force_vector(globalStiffnessMatrix, fullDisplacementVector, globalForceVector, constrainedDofs);
-        solutions.push_back(std::make_unique<StructuralSolution>(tets, strains, stresses, reactionForces, fullDisplacementVector));
-    }
-    return solutions;
+        return std::make_unique<StructuralSolution>(tets, strains, stresses, reactionForces, fullDisplacementVector);
 }
