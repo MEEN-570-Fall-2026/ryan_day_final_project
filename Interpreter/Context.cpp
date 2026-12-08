@@ -28,6 +28,10 @@ void Context::add(std::string variableName, RuntimeValue value)
 
 RuntimeValue Context::get(std::string variableName)
 {
+    if (variableName == "null")
+    {
+        return RuntimeValue{"null"};
+    }
     try {
         std::cout << "Getting: " << variableName << std::endl;
         return variableMap.at(variableName);

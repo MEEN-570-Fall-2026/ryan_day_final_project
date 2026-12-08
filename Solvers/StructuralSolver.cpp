@@ -72,7 +72,11 @@ RuntimeValue StructuralSolver::invoke(const std::string &method, const std::vect
     if (method == "assign_material_to_mesh" && args.size() == 2)
     {
         std::shared_ptr<Mesh> mesh = args[0].as<std::shared_ptr<Mesh>>();
-        std::shared_ptr<IsotropicMaterial> material = args[1].as<std::shared_ptr<IsotropicMaterial>>();
+        auto materialObject = args[1].as<RuntimeValue::CADObjectPointer>();
+        auto material = std::dynamic_pointer_cast<IsotropicMaterial>(materialObject);
+        if (!material) {
+            throw std::runtime_error("Expected an IsotropicMaterial");
+        }
         assign_material_to_mesh(mesh, *material);
         return RuntimeValue{};
     }
@@ -85,14 +89,22 @@ RuntimeValue StructuralSolver::invoke(const std::string &method, const std::vect
     else if (method == "add_constraint_to_mesh" && args.size() == 2)
     {
         std::shared_ptr<Mesh> mesh = args[0].as<std::shared_ptr<Mesh>>();
-        std::shared_ptr<StructuralPointConstraint> constraint = args[1].as<std::shared_ptr<StructuralPointConstraint>>();
+        auto structuralPointObject = args[1].as<RuntimeValue::CADObjectPointer>();
+        auto constraint = std::dynamic_pointer_cast<StructuralPointConstraint>(structuralPointObject);
+        if (!constraint) {
+            throw std::runtime_error("Expected a Constraint!");
+        }
         add_constraint_to_mesh(mesh, *constraint);
         return RuntimeValue{};
     }
     else if (method == "add_load_to_mesh" && args.size() == 2)
     {
         std::shared_ptr<Mesh> mesh = args[0].as<std::shared_ptr<Mesh>>();
-        std::shared_ptr<PointLoad> pointLoad = args[1].as<std::shared_ptr<PointLoad>>();
+        auto pointLoadObject = args[1].as<RuntimeValue::CADObjectPointer>();
+        auto pointLoad = std::dynamic_pointer_cast<PointLoad>(pointLoadObject);
+        if (!pointLoad) {
+            throw std::runtime_error("Expected an IsotropicMaterial");
+        }
         add_load_to_mesh(mesh, *pointLoad);
         return RuntimeValue{};
     }

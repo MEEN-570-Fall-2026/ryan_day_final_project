@@ -23,7 +23,9 @@ class Interpreter {
         RuntimeValue evaluate_argument_node(ParseNode* node);
         RuntimeValue evaluate_variable_node(ParseNode* node);
         RuntimeValue evaluate_member_method_node(ParseNode* node);
+        RuntimeValue find_cad_object_invoke(std::shared_ptr<CADObject> CadObject, std::string method, std::vector<RuntimeValue> args);
         Context* context{nullptr};
+
 
         ObjectFactory factory;
 };

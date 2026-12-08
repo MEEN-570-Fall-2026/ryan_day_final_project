@@ -34,6 +34,7 @@ class RuntimeValue {
             int,
             double,
             bool,
+            const char*,
             std::string,
             CADObjectPointer,
             ViewerAPIPointer,
@@ -51,6 +52,8 @@ class RuntimeValue {
         RuntimeValue(int value);
         RuntimeValue(double value);
         RuntimeValue(bool value);
+        RuntimeValue(const char* value);
+        RuntimeValue(std::string value);
         RuntimeValue(CADObjectPointer value);
         RuntimeValue(ViewerAPIPointer value);
         RuntimeValue(MesherPointer value);

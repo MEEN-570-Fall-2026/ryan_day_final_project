@@ -12,6 +12,14 @@ RuntimeValue::RuntimeValue(bool value) : value{value}
 {
 }
 
+RuntimeValue::RuntimeValue(const char* value) : value{std::string{value}}
+{
+}
+
+RuntimeValue::RuntimeValue(std::string value) : value{std::move(value)}
+{
+}
+
 RuntimeValue::RuntimeValue(CADObjectPointer value) : value{value}
 {
 }

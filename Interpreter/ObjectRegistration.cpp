@@ -70,12 +70,12 @@ RuntimeValue::CADObjectPointer create_structural_point_constraint(const std::vec
         auto retrievedObject = args[0].as<RuntimeValue::CADObjectPointer>();
         auto pointArgument = std::dynamic_pointer_cast<Point>(retrievedObject);
         std::vector<std::optional<double>> constraints;
-        for (int i = 1; i < 4; i++)
+        for (int i = 1; i < 4; i++) 
         {
-            if (args[i].as<std::string>() == "null")
+            if (args[i].is<std::string>() && args[i].as<std::string>() == "null") 
             {
                 constraints.push_back(std::nullopt);
-            }
+            } 
             else 
             {
                 constraints.push_back(args[i].as_number());

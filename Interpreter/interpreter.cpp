@@ -4,6 +4,8 @@
 #include <iostream>
 #include "ViewerAPI.hpp"
 #include "InterpreterException.hpp"
+#include "constraints/structural/StructuralPointConstraint.hpp"
+#include "solutions/StructuralSolution.hpp"
 
 Interpreter::Interpreter(Context* context) : context{context}
 {
@@ -134,14 +136,46 @@ RuntimeValue Interpreter::evaluate_member_method_node(ParseNode* node)
         std::string method = node->get_value()->getTokenText();
         return storedObject->invoke(method, args);
     }
-    else 
+    else if (memberObject.is<RuntimeValue::StructuralSolverPointer>())
     {
-        auto retrieved = memberObject.as<RuntimeValue::CADObjectPointer>();
-        auto storedObject = std::dynamic_pointer_cast<Object3d>(retrieved);
+        auto retrieved = memberObject.as<RuntimeValue::StructuralSolverPointer>();
+        auto storedObject = std::dynamic_pointer_cast<StructuralSolver>(retrieved);
         std::string method = node->get_value()->getTokenText();
         if (!args.empty()) {
             args.erase(args.begin());
         }
         return storedObject->invoke(method, args);
+    }
+    else 
+    {
+        auto retrieved = memberObject.as<RuntimeValue::CADObjectPointer>();
+        std::string method = node->get_value()->getTokenText();
+        if (!args.empty()) {
+            args.erase(args.begin());
+        }
+        return find_cad_object_invoke(retrieved, method, args);
+    }
+}
+
+RuntimeValue Interpreter::find_cad_object_invoke(std::shared_ptr<CADObject> CadObject, std::string method, std::vector<RuntimeValue> args)
+{
+    if (auto storedObject = std::dynamic_pointer_cast<IsotropicMaterial>(CadObject); storedObject != nullptr)
+    {
+        return storedObject->invoke(method, args);
+    }
+    else if (auto storedObject = std::dynamic_pointer_cast<StructuralPointConstraint>(CadObject); storedObject != nullptr)
+    {
+        return storedObject->invoke(method, args);
+    }
+    else if (auto storedObject = std::dynamic_pointer_cast<PointLoad>(CadObject); storedObject != nullptr)
+    {
+        return storedObject->invoke(method, args);
+    }
+    else if (auto storedObject = std::dynamic_pointer_cast<Object3d>(CadObject); storedObject != nullptr)
+    {
+        return storedObject->invoke(method, args);
+    }
+    else {
+        throw std::runtime_error("Unknown parent for member method: " + method);
     }
 }

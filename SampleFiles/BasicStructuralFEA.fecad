@@ -1,7 +1,7 @@
-beam = cube(10, 1, 2);
+beam = Cube(10, 1, 2);
 mesh = Mesher.create_mesh(beam, 1, 0.25, 0.5);
 
-secretMaterial = Material();
+secretMaterial = IsotropicMaterial();
 secretMaterial.set_poissons_ratio(0.25);
 secretMaterial.set_modulus_of_elasticity(200);
 
