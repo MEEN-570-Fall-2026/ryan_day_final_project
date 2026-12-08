@@ -376,3 +376,10 @@ Eigen::Matrix<double, 6, 1> SolverHelpers::compute_element_strain(Tetrahedron& t
     Eigen::Matrix<double, 6, 12> strainDisplacementMatrix = compute_strain_displacement_matrix(tet);
     return strainDisplacementMatrix * elementDisplacements;
 }
+
+Eigen::Matrix<double, 6, 1> SolverHelpers::compute_element_stress(Tetrahedron& tet, Eigen::Matrix<double, 12, 1>& elementDisplacements, IsotropicMaterial& material)
+{
+    Eigen::Matrix<double, 6, 6> constitutiveMatrix = material.calculate_constitutive_matrix();
+    Eigen::Matrix<double, 6, 1> elementStrain = compute_element_strain(tet, elementDisplacements);
+    return constitutiveMatrix * elementStrain;
+}

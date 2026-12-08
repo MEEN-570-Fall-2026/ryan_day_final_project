@@ -159,7 +159,7 @@ TEST(ElementStress, GivenPureXStrainInIsotropicMaterial_WhenComputingStress_Expe
         0.0,   0.0, 0.0, 
         0.0,   0.0, 0.0; 
 
-    const Eigen::Matrix<double, 6, 1> actual = SolverHelpers::compute_element_stress(tet, elementDisplacements, material);
+    Eigen::Matrix<double, 6, 1> actual = SolverHelpers::compute_element_stress(tet, elementDisplacements, material);
 
     Eigen::Matrix<double, 6, 1> expected;
     expected << 0.24, 0.08, 0.08, 0.0, 0.0, 0.0;
