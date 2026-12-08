@@ -27,6 +27,7 @@ namespace SolverHelpers {
     void add_constraint_to_constraint_map(std::map<int, double>& constraintMap, StructuralPointConstraint& constraint, Mesh& mesh);
     std::map<int, double> create_constrained_dof_map(Mesh& mesh, const std::vector<std::shared_ptr<PointConstraint>>& constraints);
     std::vector<int> create_free_dofs_list(int totalDofs, std::map<int, double> constrainedDofs);
+    Eigen::SparseMatrix<double> create_free_stiffness_matrix(Eigen::SparseMatrix<double> globalStiffnessMatrix, std::vector<int> freeDofsList);
 };
 
 #endif

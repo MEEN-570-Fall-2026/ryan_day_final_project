@@ -248,3 +248,28 @@ std::vector<int> SolverHelpers::create_free_dofs_list(int totalDofs, std::map<in
     }
     return freeDofs;
 }
+
+Eigen::SparseMatrix<double> SolverHelpers::create_free_stiffness_matrix(Eigen::SparseMatrix<double> globalStiffnessMatrix, std::vector<int> freeDofsList)
+{
+    std::vector<int> freeGlobalValues(static_cast<int>(globalStiffnessMatrix.rows()), -1);
+    for (int i = 0; i < freeDofsList.size(); i++)
+    {
+        int dof = freeDofsList[i];
+        freeGlobalValues[dof] = i;
+    }
+    std::vector<Eigen::Triplet<double>> entries;
+    for (int outer = 0; outer < globalStiffnessMatrix.outerSize(); ++outer) {
+        for (Eigen::SparseMatrix<double>::InnerIterator entry(globalStiffnessMatrix, outer); entry; ++entry)
+        {
+            const int reducedRow = freeGlobalValues[entry.row()];
+            const int reducedCol = freeGlobalValues[entry.col()];
+            if (reducedRow >= 0 && reducedCol >= 0) {
+                entries.emplace_back(reducedRow, reducedCol, entry.value());
+            }
+        }
+    }
+    Eigen::SparseMatrix<double> Kff(static_cast<Eigen::Index>(freeDofsList.size()), static_cast<Eigen::Index>(freeDofsList.size()));
+    Kff.setFromTriplets(entries.begin(), entries.end());
+    Kff.makeCompressed();
+    return Kff;
+}
