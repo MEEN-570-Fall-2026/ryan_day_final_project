@@ -15,6 +15,15 @@ namespace
 
         return dense.sparseView();
     }
+
+    Eigen::SparseMatrix<double> makeReducedForceTestMatrix()
+    {
+        Eigen::Matrix3d dense;
+        dense << 4.0, 1.0, 2.0,
+                 1.0, 3.0, 4.0,
+                 2.0, 4.0, 5.0;
+        return dense.sparseView();
+    }
 }
 
 TEST(FreeStiffnessMatrix, GivenFreeDofList_WhenCreatingKff_ExpectFreeRowsAndColumns)
@@ -25,10 +34,10 @@ TEST(FreeStiffnessMatrix, GivenFreeDofList_WhenCreatingKff_ExpectFreeRowsAndColu
                2.0, 4.0, 30.0, 5.0,
                3.0, 0.0, 5.0, 40.0;
 
-    const Eigen::SparseMatrix<double> globalStiffness = fullStiffness.sparseView();
-    const std::vector<int> freeDofs{0, 2, 3};
+    Eigen::SparseMatrix<double> globalStiffness = fullStiffness.sparseView();
+    std::vector<int> freeDofs{0, 2, 3};
 
-    const Eigen::SparseMatrix<double> actual = SolverHelpers::create_free_stiffness_matrix(globalStiffness, freeDofs);
+    Eigen::SparseMatrix<double> actual = SolverHelpers::create_free_stiffness_matrix(globalStiffness, freeDofs);
 
     Eigen::Matrix3d expected;
     expected << 10.0,  2.0,  3.0,
@@ -42,10 +51,10 @@ TEST(FreeStiffnessMatrix, GivenFreeDofList_WhenCreatingKff_ExpectFreeRowsAndColu
 
 TEST(FreeStiffnessMatrix, GivenAllDofsFree_WhenCreatingKff_ExpectOriginalMatrix)
 {
-    const auto globalStiffness = makeTestGlobalStiffness();
-    const std::vector<int> freeDofs{0, 1, 2, 3};
+    auto globalStiffness = makeTestGlobalStiffness();
+    std::vector<int> freeDofs{0, 1, 2, 3};
 
-    const auto actual = SolverHelpers::create_free_stiffness_matrix(globalStiffness, freeDofs);
+    auto actual = SolverHelpers::create_free_stiffness_matrix(globalStiffness, freeDofs);
 
     ASSERT_EQ(actual.rows(), 4);
     ASSERT_EQ(actual.cols(), 4);
@@ -54,10 +63,10 @@ TEST(FreeStiffnessMatrix, GivenAllDofsFree_WhenCreatingKff_ExpectOriginalMatrix)
 
 TEST(FreeStiffnessMatrix, GivenNoDofsFree_WhenCreatingKff_ExpectEmptyMatrix)
 {
-    const auto globalStiffness = makeTestGlobalStiffness();
-    const std::vector<int> freeDofs;
+    auto globalStiffness = makeTestGlobalStiffness();
+    std::vector<int> freeDofs;
 
-    const auto actual = SolverHelpers::create_free_stiffness_matrix(globalStiffness, freeDofs);
+    auto actual = SolverHelpers::create_free_stiffness_matrix(globalStiffness, freeDofs);
 
     EXPECT_EQ(actual.rows(), 0);
     EXPECT_EQ(actual.cols(), 0);
@@ -65,10 +74,10 @@ TEST(FreeStiffnessMatrix, GivenNoDofsFree_WhenCreatingKff_ExpectEmptyMatrix)
 
 TEST(FreeStiffnessMatrix, GivenFreeDofsInNonascendingOrder_WhenCreatingKff_ExpectSameOrderInRowsAndColumns)
 {
-    const auto globalStiffness = makeTestGlobalStiffness();
-    const std::vector<int> freeDofs{3, 0, 2};
+    auto globalStiffness = makeTestGlobalStiffness();
+    std::vector<int> freeDofs{3, 0, 2};
 
-    const auto actual = SolverHelpers::create_free_stiffness_matrix(globalStiffness, freeDofs);
+    auto actual = SolverHelpers::create_free_stiffness_matrix(globalStiffness, freeDofs);
 
     Eigen::Matrix3d expected;
     expected << 40.0, 3.0, 5.0,
@@ -82,7 +91,7 @@ TEST(FreeStiffnessMatrix, GivenFreeDofsInNonascendingOrder_WhenCreatingKff_Expec
 
 TEST(FreeStiffnessMatrix, GivenOutOfRangeFreeDof_WhenCreatingKff_ExpectOutOfRange)
 {
-    const auto globalStiffness = makeTestGlobalStiffness();
+    auto globalStiffness = makeTestGlobalStiffness();
 
     EXPECT_THROW(SolverHelpers::create_free_stiffness_matrix(globalStiffness, std::vector<int>{-1}), std::out_of_range);
     EXPECT_THROW(SolverHelpers::create_free_stiffness_matrix(globalStiffness, std::vector<int>{4}), std::out_of_range);
@@ -90,7 +99,7 @@ TEST(FreeStiffnessMatrix, GivenOutOfRangeFreeDof_WhenCreatingKff_ExpectOutOfRang
 
 TEST(FreeStiffnessMatrix, GivenDuplicateFreeDof_WhenCreatingKff_ExpectInvalidArgument)
 {
-    const auto globalStiffness = makeTestGlobalStiffness();
+    auto globalStiffness = makeTestGlobalStiffness();
 
     EXPECT_THROW(SolverHelpers::create_free_stiffness_matrix(globalStiffness, std::vector<int>{1, 1}), std::invalid_argument);
 }
@@ -110,17 +119,142 @@ TEST(ReducedForceVector, GivenNonzeroConstrainedDisplacement_WhenCreatingVector_
             1.0, 3.0, 4.0,
             2.0, 4.0, 5.0;
 
-    const Eigen::SparseMatrix<double> globalStiffness = fullStiffness.sparseView();
+    Eigen::SparseMatrix<double> globalStiffness = fullStiffness.sparseView();
 
     Eigen::VectorXd globalForce(3);
     globalForce << 10.0, 8.0, 6.0;
 
-    const std::vector<int> freeDofs{0, 2};
-    const std::map<int, double> constrainedDofs{{1, 2.0}};
+    std::vector<int> freeDofs{0, 2};
+    std::map<int, double> constrainedDofs{{1, 2.0}};
 
-    const Eigen::VectorXd actual = SolverHelpers::create_reduced_force_vector(globalStiffness, globalForce, freeDofs, constrainedDofs);
+    Eigen::VectorXd actual = SolverHelpers::create_reduced_force_vector(globalStiffness, globalForce, freeDofs, constrainedDofs);
 
     ASSERT_EQ(actual.size(), 2);
     EXPECT_DOUBLE_EQ(actual[0], 8.0);
     EXPECT_DOUBLE_EQ(actual[1], -2.0);
+}
+
+TEST(ReducedForceVector, GivenZeroConstrainedDisplacement_WhenCreatingVector_ExpectNoConstraintCorrection)
+{
+    Eigen::Matrix3d fullStiffness;
+    fullStiffness <<
+            4.0, 1.0, 2.0,
+            1.0, 3.0, 4.0,
+            2.0, 4.0, 5.0;
+
+    Eigen::SparseMatrix<double> globalStiffness = fullStiffness.sparseView();
+
+    Eigen::VectorXd globalForce(3);
+    globalForce << 10.0, 8.0, 6.0;
+
+    std::vector<int> freeDofs{0, 2};
+    std::map<int, double> constrainedDofs{{1, 0.0}};
+
+    Eigen::VectorXd actual = SolverHelpers::create_reduced_force_vector(
+        globalStiffness, globalForce, freeDofs, constrainedDofs);
+
+    ASSERT_EQ(actual.size(), 2);
+    EXPECT_DOUBLE_EQ(actual[0], 10.0);
+    EXPECT_DOUBLE_EQ(actual[1], 6.0);
+}
+
+TEST(ReducedForceVector, GivenNoConstrainedDofs_WhenCreatingVector_ExpectOriginalForceVector)
+{
+    Eigen::Matrix3d fullStiffness;
+    fullStiffness <<
+            4.0, 1.0, 2.0,
+            1.0, 3.0, 4.0,
+            2.0, 4.0, 5.0;
+
+    Eigen::SparseMatrix<double> globalStiffness = fullStiffness.sparseView();
+
+    Eigen::VectorXd globalForce(3);
+    globalForce << 10.0, 8.0, 6.0;
+
+    std::vector<int> freeDofs{0, 1, 2};
+    std::map<int, double> constrainedDofs{};
+
+    Eigen::VectorXd actual = SolverHelpers::create_reduced_force_vector(
+        globalStiffness, globalForce, freeDofs, constrainedDofs);
+
+    ASSERT_EQ(actual.size(), 3);
+    EXPECT_DOUBLE_EQ(actual[0], 10.0);
+    EXPECT_DOUBLE_EQ(actual[1], 8.0);
+    EXPECT_DOUBLE_EQ(actual[2], 6.0);
+}
+
+TEST(ReducedForceVector, GivenMultipleConstrainedDofs_WhenCreatingVector_ExpectCorrectionsToAccumulate)
+{
+    Eigen::Matrix3d fullStiffness;
+    fullStiffness <<
+            4.0, 1.0, 2.0,
+            1.0, 3.0, 4.0,
+            2.0, 4.0, 5.0;
+
+    Eigen::SparseMatrix<double> globalStiffness = fullStiffness.sparseView();
+
+    Eigen::VectorXd globalForce(3);
+    globalForce << 10.0, 8.0, 6.0;
+
+    std::vector<int> freeDofs{1};
+    std::map<int, double> constrainedDofs{
+        {0, 1.0},
+        {2, -2.0}
+    };
+
+    Eigen::VectorXd actual = SolverHelpers::create_reduced_force_vector(
+        globalStiffness, globalForce, freeDofs, constrainedDofs);
+
+    ASSERT_EQ(actual.size(), 1);
+    EXPECT_DOUBLE_EQ(actual[0], 15.0);
+}
+
+TEST(ReducedForceVector, GivenFreeDofsInNonascendingOrder_WhenCreatingVector_ExpectSameOrder)
+{
+    Eigen::Matrix3d fullStiffness;
+    fullStiffness <<
+            4.0, 1.0, 2.0,
+            1.0, 3.0, 4.0,
+            2.0, 4.0, 5.0;
+
+    Eigen::SparseMatrix<double> globalStiffness = fullStiffness.sparseView();
+
+    Eigen::VectorXd globalForce(3);
+    globalForce << 10.0, 8.0, 6.0;
+
+    std::vector<int> freeDofs{2, 0};
+    std::map<int, double> constrainedDofs{{1, 2.0}};
+
+    Eigen::VectorXd actual = SolverHelpers::create_reduced_force_vector(
+        globalStiffness, globalForce, freeDofs, constrainedDofs);
+
+    ASSERT_EQ(actual.size(), 2);
+    EXPECT_DOUBLE_EQ(actual[0], -2.0);
+    EXPECT_DOUBLE_EQ(actual[1], 8.0);
+}
+
+TEST(ReducedForceVector, GivenAllDofsConstrained_WhenCreatingVector_ExpectEmptyVector)
+{
+    Eigen::Matrix3d fullStiffness;
+    fullStiffness <<
+            4.0, 1.0, 2.0,
+            1.0, 3.0, 4.0,
+            2.0, 4.0, 5.0;
+
+    Eigen::SparseMatrix<double> globalStiffness = fullStiffness.sparseView();
+
+    Eigen::VectorXd globalForce(3);
+    globalForce << 10.0, 8.0, 6.0;
+
+    std::vector<int> freeDofs{};
+    std::map<int, double> constrainedDofs{
+        {0, 0.0},
+        {1, 1.0},
+        {2, -2.0}
+    };
+
+    Eigen::VectorXd actual = SolverHelpers::create_reduced_force_vector(
+        globalStiffness, globalForce, freeDofs, constrainedDofs);
+
+    EXPECT_EQ(actual.size(), 0);
 }

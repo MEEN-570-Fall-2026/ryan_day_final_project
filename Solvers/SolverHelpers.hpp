@@ -26,8 +26,9 @@ namespace SolverHelpers {
     void check_throw_overlapping_constraint_exception(std::map<int, double>& constraintMap, StructuralPointConstraint& constraint, int mapConstraintIndex);
     void add_constraint_to_constraint_map(std::map<int, double>& constraintMap, StructuralPointConstraint& constraint, Mesh& mesh);
     std::map<int, double> create_constrained_dof_map(Mesh& mesh, const std::vector<std::shared_ptr<PointConstraint>>& constraints);
-    std::vector<int> create_free_dofs_list(int totalDofs, std::map<int, double> constrainedDofs);
-    Eigen::SparseMatrix<double> create_free_stiffness_matrix(Eigen::SparseMatrix<double> globalStiffnessMatrix, std::vector<int> freeDofsList);
+    std::vector<int> create_free_dofs_list(int totalDofs, std::map<int, double>& constrainedDofs);
+    Eigen::SparseMatrix<double> create_free_stiffness_matrix(const Eigen::SparseMatrix<double>& globalStiffnessMatrix, const std::vector<int>& freeDofsList);
+    Eigen::VectorXd create_reduced_force_vector(Eigen::SparseMatrix<double>& globalStiffnessMatrix, Eigen::VectorXd& globalForceVector, std::vector<int>& freeDofsList, std::map<int, double>& constrainedDegreesOfFreedom);
 };
 
 #endif

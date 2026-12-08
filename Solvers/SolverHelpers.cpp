@@ -236,7 +236,7 @@ std::map<int, double> SolverHelpers::create_constrained_dof_map(Mesh& mesh, cons
     return constrainedDofs;
 }
 
-std::vector<int> SolverHelpers::create_free_dofs_list(int totalDofs, std::map<int, double> constrainedDofs)
+std::vector<int> SolverHelpers::create_free_dofs_list(int totalDofs, std::map<int, double>& constrainedDofs)
 {
     std::vector<int> freeDofs;
     for (int i = 0; i < totalDofs; i++)
@@ -249,9 +249,10 @@ std::vector<int> SolverHelpers::create_free_dofs_list(int totalDofs, std::map<in
     return freeDofs;
 }
 
-Eigen::SparseMatrix<double> SolverHelpers::create_free_stiffness_matrix(Eigen::SparseMatrix<double> globalStiffnessMatrix, std::vector<int> freeDofsList)
+Eigen::SparseMatrix<double> SolverHelpers::create_free_stiffness_matrix(const Eigen::SparseMatrix<double>& globalStiffnessMatrix, const std::vector<int>& freeDofsList)
 {
-    if (globalStiffnessMatrix.rows() != globalStiffnessMatrix.cols()) {
+    if (globalStiffnessMatrix.rows() != globalStiffnessMatrix.cols()) 
+    {
         throw std::invalid_argument("Global stiffness matrix must be square");
     }
     std::vector<int> freeGlobalValues(static_cast<int>(globalStiffnessMatrix.rows()), -1);
@@ -283,4 +284,39 @@ Eigen::SparseMatrix<double> SolverHelpers::create_free_stiffness_matrix(Eigen::S
     Kff.setFromTriplets(entries.begin(), entries.end());
     Kff.makeCompressed();
     return Kff;
+}
+
+Eigen::VectorXd SolverHelpers::create_reduced_force_vector(Eigen::SparseMatrix<double>& globalStiffnessMatrix, Eigen::VectorXd& globalForceVector, std::vector<int>& freeDofsList, std::map<int, double>& constrainedDegreesOfFreedom)
+{
+    int totalDofs = globalStiffnessMatrix.rows();
+    std::vector<int> freeGlobalValues(static_cast<std::size_t>(totalDofs), -1);
+
+    for (std::size_t i = 0; i < freeDofsList.size(); ++i) 
+    {
+        const int dof = freeDofsList[i];
+        freeGlobalValues[dof] = static_cast<int>(i);
+    }
+
+    Eigen::VectorXd reducedForce(static_cast<Eigen::Index>(freeDofsList.size()));
+
+    for (std::size_t i = 0; i < freeDofsList.size(); ++i) 
+    {
+        reducedForce[static_cast<Eigen::Index>(i)] = globalForceVector[freeDofsList[i]];
+    }
+
+    for (int outer = 0; outer < globalStiffnessMatrix.outerSize(); ++outer) {
+        for (Eigen::SparseMatrix<double>::InnerIterator entry(globalStiffnessMatrix, outer); entry; ++entry)
+        {
+            const int reducedRow = freeGlobalValues[entry.row()];
+            if (reducedRow < 0) {
+                continue; 
+            }
+            const auto constrained = constrainedDegreesOfFreedom.find(static_cast<int>(entry.col()));
+
+            if (constrained != constrainedDegreesOfFreedom.end()) {
+                reducedForce[reducedRow] -= entry.value() * constrained->second;
+            }
+        }
+    }
+    return reducedForce;
 }

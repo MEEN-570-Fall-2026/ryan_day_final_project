@@ -173,7 +173,7 @@ TEST(ConstrainedDofMap, GivenSeparateConstraintsOnSameNode_WhenCreatingMap_Expec
 TEST(ConstrainedDofMap, GivenConflictingValuesForSameDof_WhenCreatingMap_ExpectInvalidArgument)
 {
     auto mesh = make_unit_mesh();
-    const auto& nodes = mesh->get_point_cloud();
+    auto& nodes = mesh->get_point_cloud();
 
     std::vector<StructuralPointConstraint> constraints{
         StructuralPointConstraint{*nodes[0], 1.0, std::nullopt, std::nullopt},
@@ -201,48 +201,44 @@ TEST(FreeDofList, GivenPartiallyConstrainedDofs_WhenCreatingList_ExpectOnlyUncon
 
 TEST(FreeDofList, GivenNoConstraints_WhenCreatingList_ExpectAllDofsFree)
 {
-    const std::map<int, double> prescribedDofs;
-    const std::vector<int> expected{0, 1, 2, 3, 4, 5};
+    std::map<int, double> prescribedDofs;
+    std::vector<int> expected{0, 1, 2, 3, 4, 5};
 
-    const auto actual =
-        SolverHelpers::create_free_dofs_list(6, prescribedDofs);
+    auto actual = SolverHelpers::create_free_dofs_list(6, prescribedDofs);
 
     EXPECT_EQ(actual, expected);
 }
 
 TEST(FreeDofList, GivenEveryDofConstrained_WhenCreatingList_ExpectEmptyList)
 {
-    const std::map<int, double> prescribedDofs{
+    std::map<int, double> prescribedDofs{
         {0, 0.0}, {1, 0.0}, {2, 0.0},
         {3, 0.0}, {4, 0.0}, {5, 0.0}
     };
 
-    const auto actual =
-        SolverHelpers::create_free_dofs_list(6, prescribedDofs);
+    auto actual = SolverHelpers::create_free_dofs_list(6, prescribedDofs);
 
     EXPECT_TRUE(actual.empty());
 }
 
 TEST(FreeDofList, GivenFirstAndLastDofsConstrained_WhenCreatingList_ExpectInteriorDofs)
 {
-    const std::map<int, double> prescribedDofs{
+    std::map<int, double> prescribedDofs{
         {0, 0.0},
         {5, 0.25}
     };
-    const std::vector<int> expected{1, 2, 3, 4};
+    std::vector<int> expected{1, 2, 3, 4};
 
-    const auto actual =
-        SolverHelpers::create_free_dofs_list(6, prescribedDofs);
+    auto actual = SolverHelpers::create_free_dofs_list(6, prescribedDofs);
 
     EXPECT_EQ(actual, expected);
 }
 
 TEST(FreeDofList, GivenZeroTotalDofsAndNoConstraints_WhenCreatingList_ExpectEmptyList)
 {
-    const std::map<int, double> prescribedDofs;
+    std::map<int, double> prescribedDofs;
 
-    const auto actual =
-        SolverHelpers::create_free_dofs_list(0, prescribedDofs);
+    auto actual = SolverHelpers::create_free_dofs_list(0, prescribedDofs);
 
     EXPECT_TRUE(actual.empty());
 }
