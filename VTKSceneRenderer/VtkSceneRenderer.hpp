@@ -13,6 +13,8 @@
 #include <vtkRenderer.h>
 #include <vtkUnstructuredGrid.h>
 #include <vtkDataSetMapper.h>
+#include "solutions/Solution.hpp"
+#include "solutions/StructuralSolution.hpp"
 
 class VtkSceneRenderer : public ViewerAPI {
 public:
@@ -23,9 +25,12 @@ public:
 private:
     std::vector<std::shared_ptr<Object3d>> sceneObjects;
     std::vector<std::shared_ptr<Mesh>> meshObjects;
+    std::vector<std::shared_ptr<Solution>> solutionObjects;
     void add_objects(const std::vector<RuntimeValue>& args) override;
     void renderObject3d(Object3d* sceneObject, std::vector<vtkSmartPointer<vtkDataSet>>& sceneVector) const;
     vtkSmartPointer<vtkUnstructuredGrid> convert_mesh(const Mesh& mesh) const;
+    vtkSmartPointer<vtkUnstructuredGrid> renderSolution(const Mesh& mesh, const StructuralSolution& solution, double deformationScale) const;
+
 };
 
 #endif

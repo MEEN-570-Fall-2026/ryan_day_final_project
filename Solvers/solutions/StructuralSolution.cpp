@@ -1,7 +1,7 @@
 #include "StructuralSolution.hpp"
 
-StructuralSolution::StructuralSolution(std::vector<Tetrahedron> tets, std::vector<Eigen::Matrix<double, 6, 1>> strains, std::vector<Eigen::Matrix<double, 6, 1>> stresses, Eigen::VectorXd reactionForces, Eigen::VectorXd displacements) :
-    Solution{tets},
+StructuralSolution::StructuralSolution(std::vector<Tetrahedron> tets, std::shared_ptr<Mesh> mesh, std::vector<Eigen::Matrix<double, 6, 1>> strains, std::vector<Eigen::Matrix<double, 6, 1>> stresses, Eigen::VectorXd reactionForces, Eigen::VectorXd displacements) :
+    Solution{tets, mesh},
     strains{strains},
     stresses{stresses},
     reactionForces{reactionForces},

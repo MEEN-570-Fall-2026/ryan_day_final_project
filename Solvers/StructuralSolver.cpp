@@ -64,7 +64,7 @@ std::unique_ptr<Solution> StructuralSolver::solve_single_mesh(std::shared_ptr<Me
         stresses.push_back(SolverHelpers::compute_element_stress(tet, elementDisplacements, material));
     }
     Eigen::VectorXd reactionForces = SolverHelpers::create_reaction_force_vector(globalStiffnessMatrix, fullDisplacementVector, globalForceVector, constrainedDofs);
-    return std::make_unique<StructuralSolution>(tets, strains, stresses, reactionForces, fullDisplacementVector);
+    return std::make_unique<StructuralSolution>(tets, mesh, strains, stresses, reactionForces, fullDisplacementVector);
 }
 
 RuntimeValue StructuralSolver::invoke(const std::string &method, const std::vector<RuntimeValue> &args)
