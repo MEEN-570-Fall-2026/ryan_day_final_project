@@ -31,6 +31,7 @@ namespace SolverHelpers {
     Eigen::VectorXd create_reduced_force_vector(Eigen::SparseMatrix<double>& globalStiffnessMatrix, Eigen::VectorXd& globalForceVector, std::vector<int>& freeDofsList, std::map<int, double>& constrainedDegreesOfFreedom);
     Eigen::VectorXd solve_for_free_displacements(Eigen::SparseMatrix<double> freeStiffnessMatrix, Eigen::VectorXd reducedForce);
     Eigen::VectorXd create_full_displacement_vector(Eigen::SparseMatrix<double>& globalStiffnessMatrix, std::vector<int>& freeDofs, Eigen::VectorXd& freeDisplacements, std::map<int, double>& constrainedDofs);
+    Eigen::Matrix<double, 6, 1> compute_element_strain(Tetrahedron& tet, Eigen::Matrix<double, 12, 1>& elementDisplacements);
 };
 
 #endif

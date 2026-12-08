@@ -3,8 +3,7 @@
 #include "Tetrahedron.hpp"
 #include "SolverHelpers.hpp"
 
-TEST(ElementStrain,
-     GivenLinearExtensionInX_WhenComputingStrain_ExpectKnownXStrain)
+TEST(ElementStrain, GivenLinearExtensionInX_WhenComputingStrain_ExpectKnownXStrain)
 {
     std::vector<std::shared_ptr<Point>> vertices{
         std::make_shared<Point>(0.0, 0.0, 0.0),

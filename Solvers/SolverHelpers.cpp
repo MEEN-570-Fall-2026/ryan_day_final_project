@@ -370,3 +370,9 @@ Eigen::VectorXd SolverHelpers::create_full_displacement_vector(Eigen::SparseMatr
     }
     return displacements;
 }
+
+Eigen::Matrix<double, 6, 1> SolverHelpers::compute_element_strain(Tetrahedron& tet, Eigen::Matrix<double, 12, 1>& elementDisplacements)
+{
+    Eigen::Matrix<double, 6, 12> strainDisplacementMatrix = compute_strain_displacement_matrix(tet);
+    return strainDisplacementMatrix * elementDisplacements;
+}
