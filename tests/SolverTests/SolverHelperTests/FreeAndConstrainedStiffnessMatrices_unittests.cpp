@@ -101,3 +101,26 @@ TEST(FreeStiffnessMatrix, GivenNonsquareGlobalMatrix_WhenCreatingKff_ExpectInval
 
     EXPECT_THROW(SolverHelpers::create_free_stiffness_matrix(nonsquareStiffness, std::vector<int>{0}), std::invalid_argument);
 }
+
+TEST(ReducedForceVector, GivenNonzeroConstrainedDisplacement_WhenCreatingVector_ExpectConstraintCorrection)
+{
+    Eigen::Matrix3d fullStiffness;
+    fullStiffness << 
+            4.0, 1.0, 2.0,
+            1.0, 3.0, 4.0,
+            2.0, 4.0, 5.0;
+
+    const Eigen::SparseMatrix<double> globalStiffness = fullStiffness.sparseView();
+
+    Eigen::VectorXd globalForce(3);
+    globalForce << 10.0, 8.0, 6.0;
+
+    const std::vector<int> freeDofs{0, 2};
+    const std::map<int, double> constrainedDofs{{1, 2.0}};
+
+    const Eigen::VectorXd actual = SolverHelpers::create_reduced_force_vector(globalStiffness, globalForce, freeDofs, constrainedDofs);
+
+    ASSERT_EQ(actual.size(), 2);
+    EXPECT_DOUBLE_EQ(actual[0], 8.0);
+    EXPECT_DOUBLE_EQ(actual[1], -2.0);
+}
