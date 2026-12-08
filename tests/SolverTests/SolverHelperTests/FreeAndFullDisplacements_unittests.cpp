@@ -135,3 +135,166 @@ TEST(FullDisplacementVector, GivenFreeAndConstrainedDisplacements_WhenCreatingVe
         EXPECT_DOUBLE_EQ(actual[i], expected[i]);
     }
 }
+
+TEST(FullDisplacementVector, GivenAllDofsFree_WhenCreatingVector_ExpectFreeValuesAtGlobalDofs)
+{
+    Eigen::SparseMatrix<double> globalStiffness(4, 4);
+
+    std::vector<int> freeDofs{0, 1, 2, 3};
+
+    Eigen::VectorXd freeDisplacements(4);
+    freeDisplacements << -1.0, 0.0, 2.5, 4.0;
+
+    std::map<int, double> prescribedDofs;
+
+    Eigen::VectorXd actual = SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs);
+
+    ASSERT_EQ(actual.size(), 4);
+    EXPECT_DOUBLE_EQ(actual[0], -1.0);
+    EXPECT_DOUBLE_EQ(actual[1], 0.0);
+    EXPECT_DOUBLE_EQ(actual[2], 2.5);
+    EXPECT_DOUBLE_EQ(actual[3], 4.0);
+}
+
+TEST(FullDisplacementVector, GivenAllDofsConstrained_WhenCreatingVector_ExpectPrescribedValues)
+{
+    Eigen::SparseMatrix<double> globalStiffness(3, 3);
+
+    std::vector<int> freeDofs;
+    Eigen::VectorXd freeDisplacements(0);
+
+    std::map<int, double> prescribedDofs{
+        {0, 1.0},
+        {1, -2.0},
+        {2, 0.0}
+    };
+
+    Eigen::VectorXd actual = SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs);
+
+    ASSERT_EQ(actual.size(), 3);
+    EXPECT_DOUBLE_EQ(actual[0], 1.0);
+    EXPECT_DOUBLE_EQ(actual[1], -2.0);
+    EXPECT_DOUBLE_EQ(actual[2], 0.0);
+}
+
+TEST(FullDisplacementVector, GivenFreeDofsInNonascendingOrder_WhenCreatingVector_ExpectValuesAtCorrectIndices)
+{
+    Eigen::SparseMatrix<double> globalStiffness(4, 4);
+
+    std::vector<int> freeDofs{3, 0};
+
+    Eigen::VectorXd freeDisplacements(2);
+    freeDisplacements << 7.0, -2.0;
+
+    std::map<int, double> prescribedDofs{
+        {1, 0.5},
+        {2, 0.0}
+    };
+
+    Eigen::VectorXd actual = SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs);
+
+    Eigen::VectorXd expected(4);
+    expected << -2.0, 0.5, 0.0, 7.0;
+
+    ASSERT_EQ(actual.size(), expected.size());
+    for (Eigen::Index i = 0; i < expected.size(); ++i) {
+        EXPECT_DOUBLE_EQ(actual[i], expected[i]);
+    }
+}
+
+TEST(FullDisplacementVector, GivenZeroDofs_WhenCreatingVector_ExpectEmptyVector)
+{
+    Eigen::SparseMatrix<double> globalStiffness(0, 0);
+
+    std::vector<int> freeDofs;
+    Eigen::VectorXd freeDisplacements(0);
+    std::map<int, double> prescribedDofs;
+
+    Eigen::VectorXd actual = SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs);
+
+    EXPECT_EQ(actual.size(), 0);
+}
+
+TEST(FullDisplacementVector, GivenMismatchedFreeDofAndValueCounts_WhenCreatingVector_ExpectInvalidArgument)
+{
+    Eigen::SparseMatrix<double> globalStiffness(4, 4);
+
+    std::vector<int> freeDofs{0, 1};
+    Eigen::VectorXd freeDisplacements(1);
+    freeDisplacements << 1.0;
+
+    std::map<int, double> prescribedDofs{
+        {2, 0.0},
+        {3, 0.0}
+    };
+
+    EXPECT_THROW(SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs), std::invalid_argument);
+}
+
+TEST(FullDisplacementVector, GivenOutOfRangeFreeDof_WhenCreatingVector_ExpectOutOfRange)
+{
+    Eigen::SparseMatrix<double> globalStiffness(4, 4);
+
+    std::vector<int> freeDofs{-1, 1, 2};
+    Eigen::VectorXd freeDisplacements(3);
+    freeDisplacements << 1.0, 2.0, 3.0;
+
+    std::map<int, double> prescribedDofs{{3, 0.0}};
+
+    EXPECT_THROW(SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs), std::out_of_range);
+}
+
+TEST(FullDisplacementVector, GivenOutOfRangePrescribedDof_WhenCreatingVector_ExpectOutOfRange)
+{
+    Eigen::SparseMatrix<double> globalStiffness(4, 4);
+
+    std::vector<int> freeDofs{0, 1, 2};
+    Eigen::VectorXd freeDisplacements(3);
+    freeDisplacements << 1.0, 2.0, 3.0;
+
+    std::map<int, double> prescribedDofs{{4, 0.0}};
+
+    EXPECT_THROW(SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs), std::out_of_range);
+}
+
+TEST(FullDisplacementVector, GivenDofListedAsBothFreeAndPrescribed_WhenCreatingVector_ExpectInvalidArgument)
+{
+    Eigen::SparseMatrix<double> globalStiffness(4, 4);
+
+    std::vector<int> freeDofs{0, 1, 2};
+    Eigen::VectorXd freeDisplacements(3);
+    freeDisplacements << 1.0, 2.0, 3.0;
+
+    std::map<int, double> prescribedDofs{
+        {2, 0.5},
+        {3, 0.0}
+    };
+
+    EXPECT_THROW(SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs), std::invalid_argument);
+}
+
+TEST(FullDisplacementVector, GivenDuplicateFreeDof_WhenCreatingVector_ExpectInvalidArgument)
+{
+    Eigen::SparseMatrix<double> globalStiffness(4, 4);
+
+    std::vector<int> freeDofs{0, 0, 2};
+    Eigen::VectorXd freeDisplacements(3);
+    freeDisplacements << 1.0, 2.0, 3.0;
+
+    std::map<int, double> prescribedDofs{{1, 0.0}};
+
+    EXPECT_THROW(SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs), std::invalid_argument);
+}
+
+TEST(FullDisplacementVector, GivenDofMissingFromFreeAndPrescribedSets_WhenCreatingVector_ExpectInvalidArgument)
+{
+    Eigen::SparseMatrix<double> globalStiffness(4, 4);
+
+    std::vector<int> freeDofs{0, 1};
+    Eigen::VectorXd freeDisplacements(2);
+    freeDisplacements << 1.0, 2.0;
+
+    std::map<int, double> prescribedDofs{{2, 0.0}};
+
+    EXPECT_THROW(SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs), std::invalid_argument);
+}
