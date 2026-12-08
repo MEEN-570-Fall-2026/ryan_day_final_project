@@ -24,7 +24,7 @@ class Solver : public CADObject {
         virtual std::vector<std::shared_ptr<Solution>> solve() = 0;
 
     protected:
-        Mesher mesher;
+        Mesher& mesher;
         std::map<std::shared_ptr<Mesh>, std::optional<IsotropicMaterial>> meshMaterials;
         std::map<std::shared_ptr<Mesh>, std::vector<std::shared_ptr<PointConstraint>>> meshConstraints;
         

@@ -3,7 +3,7 @@ mesh = Mesher.create_mesh(beam, 1, 0.25, 0.5);
 
 secretMaterial = IsotropicMaterial();
 secretMaterial.set_poissons_ratio(0.25);
-secretMaterial.set_modulus_of_elasticity(200);
+secretMaterial.set_modulus_of_elasticity(200000);
 
 StructuralSolver.assign_material_to_mesh(mesh, secretMaterial);
 
@@ -23,7 +23,7 @@ StructuralSolver.add_constraint_to_mesh(
         Point(-5, 0.5, -1),
         0,
         0,
-        null
+        0
     )
 );
 
@@ -31,9 +31,9 @@ StructuralSolver.add_constraint_to_mesh(
     mesh,
     StructuralPointConstraint(
         Point(5, 0.5, -1),
-        0,
         null,
-        null
+        null,
+        0
     )
 );
 
