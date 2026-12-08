@@ -44,3 +44,28 @@ Eigen::Matrix<double, 6, 6> IsotropicMaterial::calculate_constitutive_matrix() c
         0, 0, 0, 0, 0, poissonDivisionTerm;
     return (*modulusOfElasticity / ((1 + *poissonsRatio) * (1 - 2 * *poissonsRatio))) * matrix;
 }
+
+RuntimeValue IsotropicMaterial::invoke(const std::string& method, const std::vector<RuntimeValue>& args)
+{
+    if (method == "set_poissons_ratio" && args.size() == 1)
+    {
+        double value = args[0].as_number();
+        set_poissons_ratio(value);
+        return RuntimeValue{};
+    }
+    else if (method == "set_modulus_of_elasticity" && args.size() == 1)
+    {
+        double value = args[0].as_number();
+        set_modulus_of_elasticity(value);
+        return RuntimeValue{};
+    }
+    else if (method == "get_poissons_ratio" && args.size() == 0)
+    {
+        return RuntimeValue{get_poissons_ratio()};
+    }
+    else if (method == "get_modulus_of_elasticity" && args.size() == 0)
+    {
+        return RuntimeValue{get_modulus_of_elasticity()};
+    }
+    throw std::runtime_error("Unknown method " + method + " with supplied arguments!");
+}

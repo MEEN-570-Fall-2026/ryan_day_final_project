@@ -28,6 +28,26 @@ RuntimeValue::RuntimeValue(MeshPointer value) : value{value}
 {
 }
 
+RuntimeValue::RuntimeValue(StructuralSolverPointer value) : value{value}
+{
+}
+
+RuntimeValue::RuntimeValue(SolutionPointer value) : value{value}
+{
+}
+
+RuntimeValue::RuntimeValue(StructuralPointConstraintPointer value) : value{value}
+{
+}
+
+RuntimeValue::RuntimeValue(PointLoadPointer value) : value{value}
+{
+}
+
+RuntimeValue::RuntimeValue(IsotropicMaterialPointer value) : value{value}
+{
+}
+
 double RuntimeValue::as_number() const
 {
     if (const auto* stored = std::get_if<int>(&value)) {

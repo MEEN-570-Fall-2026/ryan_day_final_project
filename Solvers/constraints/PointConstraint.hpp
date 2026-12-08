@@ -4,7 +4,8 @@
 #include "Point.hpp"
 #include <memory>
 
-class PointConstraint {
+
+class PointConstraint : public CADObject {
     public:
         explicit PointConstraint(Point point);
         virtual ~PointConstraint() = default;

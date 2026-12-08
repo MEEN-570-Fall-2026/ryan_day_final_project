@@ -10,6 +10,11 @@ class CADObject; // Forward Declaration for compiler
 class ViewerAPI;
 class Mesher;
 class Mesh;
+class StructuralSolver;
+class Solution;
+class StructuralPointConstraint;
+class PointLoad;
+class IsotropicMaterial;
 
 class RuntimeValue {
     public:
@@ -17,15 +22,26 @@ class RuntimeValue {
         using ViewerAPIPointer = std::shared_ptr<ViewerAPI>;
         using MesherPointer = std::shared_ptr<Mesher>;
         using MeshPointer = std::shared_ptr<Mesh>;
+        using StructuralSolverPointer = std::shared_ptr<StructuralSolver>;
+        using SolutionPointer = std::shared_ptr<Solution>;
+        using StructuralPointConstraintPointer = std::shared_ptr<StructuralPointConstraint>;
+        using PointLoadPointer = std::shared_ptr<PointLoad>;
+        using IsotropicMaterialPointer = std::shared_ptr<IsotropicMaterial>;
         using Storage = std::variant<
             std::monostate,
             int,
             double,
             bool,
+            std::string,
             CADObjectPointer,
             ViewerAPIPointer,
             MesherPointer,
-            MeshPointer
+            MeshPointer,
+            StructuralSolverPointer,
+            SolutionPointer,
+            StructuralPointConstraintPointer,
+            PointLoadPointer,
+            IsotropicMaterialPointer
         >;
 
         RuntimeValue() = default;
@@ -36,6 +52,11 @@ class RuntimeValue {
         RuntimeValue(ViewerAPIPointer value);
         RuntimeValue(MesherPointer value);
         RuntimeValue(MeshPointer value);
+        RuntimeValue(StructuralSolverPointer value);
+        RuntimeValue(SolutionPointer value);
+        RuntimeValue(StructuralPointConstraintPointer value);
+        RuntimeValue(PointLoadPointer value);
+        RuntimeValue(IsotropicMaterialPointer value);
 
         template <typename T>
         bool is() const {

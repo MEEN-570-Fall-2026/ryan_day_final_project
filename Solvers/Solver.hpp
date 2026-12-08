@@ -9,7 +9,7 @@
 #include "constraints/PointConstraint.hpp"
 #include "solutions/Solution.hpp"
 
-class Solver {
+class Solver : public CADObject {
     public:
         explicit Solver(Mesher mesher);
 

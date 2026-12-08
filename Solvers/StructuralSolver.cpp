@@ -34,35 +34,72 @@ std::vector<std::unique_ptr<Solution>> StructuralSolver::solve()
 std::unique_ptr<Solution> StructuralSolver::solve_single_mesh(std::shared_ptr<Mesh> mesh)
 {
     std::vector<Tetrahedron> tets = mesh->get_all_tets();
-        IsotropicMaterial material = get_mesh_material(mesh);
-        std::vector<Eigen::Matrix<double, 12, 12>> elementStiffnessMatrices;
-        for (Tetrahedron tet : tets)
+    IsotropicMaterial material = get_mesh_material(mesh);
+    std::vector<Eigen::Matrix<double, 12, 12>> elementStiffnessMatrices;
+    for (Tetrahedron tet : tets)
+    {
+        elementStiffnessMatrices.push_back(SolverHelpers::compute_element_stiffness_matrix(tet, material));
+    }
+    Eigen::SparseMatrix<double> globalStiffnessMatrix = SolverHelpers::assemble_global_stiffness_matrix(*mesh, tets, elementStiffnessMatrices);
+    std::vector<PointLoad> loads = get_loads_from_mesh(mesh);
+    Eigen::VectorXd globalForceVector = SolverHelpers::get_global_force_vector(loads, *mesh);
+    std::vector<std::shared_ptr<PointConstraint>> constraints = get_mesh_constraints(mesh);
+    std::map<int, double> constrainedDofs = SolverHelpers::create_constrained_dof_map(*mesh, constraints);
+    std::vector<int> freeDofs = SolverHelpers::create_free_dofs_list(globalStiffnessMatrix.rows(), constrainedDofs);
+    Eigen::SparseMatrix<double> freeStiffnessMatrix = SolverHelpers::create_free_stiffness_matrix(globalStiffnessMatrix, freeDofs);
+    Eigen::VectorXd reducedForceVector = SolverHelpers::create_reduced_force_vector(globalStiffnessMatrix, globalForceVector, freeDofs, constrainedDofs);
+    Eigen::VectorXd freeDisplacements = SolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForceVector);
+    Eigen::VectorXd fullDisplacementVector = SolverHelpers::create_full_displacement_vector(globalStiffnessMatrix, freeDofs, freeDisplacements, constrainedDofs);
+    std::vector<Eigen::Matrix<double, 6, 1>> stresses;
+    std::vector<Eigen::Matrix<double, 6, 1>> strains;
+    for (Tetrahedron tet : tets)
+    {
+        const auto dofs = SolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tet);
+        Eigen::Matrix<double, 12, 1> elementDisplacements;
+        for (int i = 0; i < dofs.size(); ++i) 
         {
-            elementStiffnessMatrices.push_back(SolverHelpers::compute_element_stiffness_matrix(tet, material));
+            elementDisplacements[static_cast<Eigen::Index>(i)] = fullDisplacementVector[dofs[i]];
         }
-        Eigen::SparseMatrix<double> globalStiffnessMatrix = SolverHelpers::assemble_global_stiffness_matrix(*mesh, tets, elementStiffnessMatrices);
-        std::vector<PointLoad> loads = get_loads_from_mesh(mesh);
-        Eigen::VectorXd globalForceVector = SolverHelpers::get_global_force_vector(loads, *mesh);
-        std::vector<std::shared_ptr<PointConstraint>> constraints = get_mesh_constraints(mesh);
-        std::map<int, double> constrainedDofs = SolverHelpers::create_constrained_dof_map(*mesh, constraints);
-        std::vector<int> freeDofs = SolverHelpers::create_free_dofs_list(globalStiffnessMatrix.rows(), constrainedDofs);
-        Eigen::SparseMatrix<double> freeStiffnessMatrix = SolverHelpers::create_free_stiffness_matrix(globalStiffnessMatrix, freeDofs);
-        Eigen::VectorXd reducedForceVector = SolverHelpers::create_reduced_force_vector(globalStiffnessMatrix, globalForceVector, freeDofs, constrainedDofs);
-        Eigen::VectorXd freeDisplacements = SolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForceVector);
-        Eigen::VectorXd fullDisplacementVector = SolverHelpers::create_full_displacement_vector(globalStiffnessMatrix, freeDofs, freeDisplacements, constrainedDofs);
-        std::vector<Eigen::Matrix<double, 6, 1>> stresses;
-        std::vector<Eigen::Matrix<double, 6, 1>> strains;
-        for (Tetrahedron tet : tets)
-        {
-            const auto dofs = SolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tet);
-            Eigen::Matrix<double, 12, 1> elementDisplacements;
-            for (int i = 0; i < dofs.size(); ++i) 
-            {
-                elementDisplacements[static_cast<Eigen::Index>(i)] = fullDisplacementVector[dofs[i]];
-            }
-            strains.push_back(SolverHelpers::compute_element_strain(tet, elementDisplacements));
-            stresses.push_back(SolverHelpers::compute_element_stress(tet, elementDisplacements, material));
-        }
-        Eigen::VectorXd reactionForces = SolverHelpers::create_reaction_force_vector(globalStiffnessMatrix, fullDisplacementVector, globalForceVector, constrainedDofs);
-        return std::make_unique<StructuralSolution>(tets, strains, stresses, reactionForces, fullDisplacementVector);
+        strains.push_back(SolverHelpers::compute_element_strain(tet, elementDisplacements));
+        stresses.push_back(SolverHelpers::compute_element_stress(tet, elementDisplacements, material));
+    }
+    Eigen::VectorXd reactionForces = SolverHelpers::create_reaction_force_vector(globalStiffnessMatrix, fullDisplacementVector, globalForceVector, constrainedDofs);
+    return std::make_unique<StructuralSolution>(tets, strains, stresses, reactionForces, fullDisplacementVector);
+}
+
+RuntimeValue StructuralSolver::invoke(const std::string &method, const std::vector<RuntimeValue> &args)
+{
+    if (method == "assign_material_to_mesh" && args.size() == 2)
+    {
+        std::shared_ptr<Mesh> mesh = args[0].as<std::shared_ptr<Mesh>>();
+        std::shared_ptr<IsotropicMaterial> material = args[1].as<std::shared_ptr<IsotropicMaterial>>();
+        assign_material_to_mesh(mesh, *material);
+        return RuntimeValue{};
+    }
+    else if (method == "get_mesh_material" && args.size() == 1)
+    {
+        std::shared_ptr<Mesh> mesh = args[0].as<std::shared_ptr<Mesh>>();
+        std::shared_ptr<IsotropicMaterial> material = std::make_shared<IsotropicMaterial>(get_mesh_material(mesh));
+        return RuntimeValue{material};
+    }
+    else if (method == "add_constraint_to_mesh" && args.size() == 2)
+    {
+        std::shared_ptr<Mesh> mesh = args[0].as<std::shared_ptr<Mesh>>();
+        std::shared_ptr<StructuralPointConstraint> constraint = args[1].as<std::shared_ptr<StructuralPointConstraint>>();
+        add_constraint_to_mesh(mesh, *constraint);
+        return RuntimeValue{};
+    }
+    else if (method == "add_load_to_mesh" && args.size() == 2)
+    {
+        std::shared_ptr<Mesh> mesh = args[0].as<std::shared_ptr<Mesh>>();
+        std::shared_ptr<PointLoad> pointLoad = args[1].as<std::shared_ptr<PointLoad>>();
+        add_load_to_mesh(mesh, *pointLoad);
+        return RuntimeValue{};
+    }
+    else if (method == "solve" && args.size() == 0)
+    {
+        solve();
+        return RuntimeValue{};
+    }
+    throw std::runtime_error("Unknown method " + method + " with supplied arguments!");
 }

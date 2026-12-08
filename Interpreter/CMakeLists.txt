@@ -24,6 +24,7 @@ target_include_directories(Interpreter
         Modeler
         Exceptions
         Mesher
+        Solvers
         ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
@@ -32,4 +33,5 @@ target_link_libraries(Interpreter
     Modeler
     Exceptions
     Mesher
+    Solvers
 )

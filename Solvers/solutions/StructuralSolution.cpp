@@ -28,3 +28,8 @@ Eigen::VectorXd StructuralSolution::get_displacements() const
 {
     return displacements;
 }
+
+RuntimeValue StructuralSolution::invoke(const std::string &method, const std::vector<RuntimeValue> &args)
+{
+    return RuntimeValue();
+}

@@ -3,6 +3,7 @@
 
 #include "Tetrahedron.hpp"
 #include <vector>
+#include "CADObject.hpp"
 
 class Solution
 {

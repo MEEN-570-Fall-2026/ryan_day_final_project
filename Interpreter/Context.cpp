@@ -14,6 +14,13 @@ Context::Context(std::shared_ptr<ViewerAPI> viewerSharedPointer, std::shared_ptr
     variableMap["Mesher"] = RuntimeValue(mesherSharedPointer);
 }
 
+Context::Context(std::shared_ptr<ViewerAPI> viewerSharedPointer, std::shared_ptr<Mesher> mesherSharedPointer, std::shared_ptr<StructuralSolver> structuralSolverSharedPointer)
+{
+    variableMap["Viewer"] = RuntimeValue(viewerSharedPointer);
+    variableMap["Mesher"] = RuntimeValue(mesherSharedPointer);
+    variableMap["StructuralSolver"] = RuntimeValue(structuralSolverSharedPointer);
+}
+
 void Context::add(std::string variableName, RuntimeValue value)
 {
     variableMap[variableName] = value;
