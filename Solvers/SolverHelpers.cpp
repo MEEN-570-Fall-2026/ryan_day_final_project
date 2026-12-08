@@ -323,6 +323,10 @@ Eigen::VectorXd SolverHelpers::create_reduced_force_vector(Eigen::SparseMatrix<d
 
 Eigen::VectorXd SolverHelpers::solve_for_free_displacements(Eigen::SparseMatrix<double> freeStiffnessMatrix, Eigen::VectorXd reducedForce)
 {
+    if (freeStiffnessMatrix.cols() != reducedForce.size())
+    {
+        throw std::invalid_argument("Number of columns in Free Stiffness Matrix and Reduced Force Vector do not match!");
+    }
     Eigen::SimplicialLDLT<Eigen::SparseMatrix<double>> solver;
     solver.compute(freeStiffnessMatrix);
     if (solver.info() != Eigen::Success) {
