@@ -154,3 +154,21 @@ TEST(Interpreter, GivenAnIncorrectlySpelledVairable_WhenInterpretingStatement_Ex
     std::cout << "Tree 0:\n" << trees[1].to_string() << std::endl;
     ASSERT_THROW(interpreter.interpret_trees(trees), ContextException);
 }
+
+TEST(Interpreter, GivenAnIntializedEmptyVector_WhenCreatingParseTree_ExpectVectorInitialized)
+{
+    std::string input{"vector = [];"};
+    Context* context = new Context();
+    Interpreter interpreter{context};
+    Parser parser;
+    std::vector<ParseTree> trees = parser.parse_from_string(input);
+    std::cout << "Tree 0:\n" << trees[0].to_string() << std::endl;
+    std::cout << "Tree 0:\n" << trees[1].to_string() << std::endl;
+    interpreter.interpret_trees(trees);
+    Cube expectedCube{1, 1, 1};
+
+    auto retrieved = context->get("theCube").as<RuntimeValue::CADObjectPointer>();
+    auto storedObject = std::dynamic_pointer_cast<Object3d>(retrieved);
+
+    ASSERT_EQ(*storedObject, expectedCube);
+}

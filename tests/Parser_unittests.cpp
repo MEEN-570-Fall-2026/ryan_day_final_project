@@ -423,7 +423,6 @@ TEST(Parser, GivenANumberStoredInAVariable_WhenParsingText_ExpectNumberStoredInV
     ASSERT_EQ(expectedParseTree1, parseTrees[0]);
 }
 
-
 TEST(Parser, GivenAnInputWithATab_WhenParsingText_ExpectTabIgnored)
 {
     Parser parser;
@@ -436,6 +435,24 @@ TEST(Parser, GivenAnInputWithATab_WhenParsingText_ExpectTabIgnored)
     headNode->add_child(new VariableToken{"number"});
     ParseNode* variableNode = headNode->get_children().back().get();
     variableNode->add_child(new ArgumentToken("1"));
+
+    std::cout << "Expected:\n" << expectedParseTree1.to_string() << std::endl;
+    std::cout << "Actual:\n" << parseTrees[0].to_string() << std::endl;
+    ASSERT_EQ(expectedParseTree1, parseTrees[0]);
+}
+
+TEST(Parser, GivenAnEmptyVectorInitialization_WhenParsingText_ExpectVectorInitialized)
+{
+    Parser parser;
+    std::string input = "vector = [];";
+    std::vector<ParseTree> parseTrees = parser.parse_from_string(input);
+
+    ParseToken* headToken = new StartToken{"StatementStart"};
+    ParseNode* headNode = new ParseNode(headToken, nullptr);
+    ParseTree expectedParseTree1{headNode};
+    headNode->add_child(new VariableToken{"number"});
+    ParseNode* variableNode = headNode->get_children().back().get();
+    variableNode->add_child(new VectorToken());
 
     std::cout << "Expected:\n" << expectedParseTree1.to_string() << std::endl;
     std::cout << "Actual:\n" << parseTrees[0].to_string() << std::endl;

@@ -72,6 +72,14 @@ void Parser::parse_statement(ParseNode* parentNode, std::istream& statement)
         {
             parse_on_equals_delimeter(parentNode, statement, tokenText);
         }
+        else if (character == '[')
+        {
+            parse_on_open_square_bracket(parentNode, statement, tokenText);
+        }
+        else if (character == ']')
+        {
+            parse_on_close_square_bracket(parentNode, statement, tokenText);
+        }
         else if (character != '\n' && character != ' ' && character != '\t') {
             tokenText << character;
         }
