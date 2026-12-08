@@ -163,7 +163,6 @@ TEST(Interpreter, GivenAnEmptyVectorInput_WhenInterpreting_ExpectEmptyVectorOutp
     Parser parser;
     std::vector<ParseTree> trees = parser.parse_from_string(input);
     interpreter.interpret(trees[0]);
-    Cube expectedCube{1, 1, 1};
 
     RuntimeValue::RuntimeVector retrieved = context->get("vector").as<RuntimeValue::RuntimeVector>();
 
@@ -178,7 +177,6 @@ TEST(Interpreter, GivenAVectorWithArgs_WhenInterpreting_ExpectArgsStoredInVector
     Parser parser;
     std::vector<ParseTree> trees = parser.parse_from_string(input);
     interpreter.interpret(trees[0]);
-    Cube expectedCube{1, 1, 1};
 
     RuntimeValue::RuntimeVector retrieved = context->get("vector").as<RuntimeValue::RuntimeVector>();
 
@@ -186,4 +184,18 @@ TEST(Interpreter, GivenAVectorWithArgs_WhenInterpreting_ExpectArgsStoredInVector
     ASSERT_EQ(retrieved[0].as_number(), 1);
     ASSERT_EQ(retrieved[1].as_number(), 2);
     ASSERT_EQ(retrieved[2].as_number(), 3);
+}
+
+TEST(Interpreter, GivenAVectorWithArgs_WhenGettingIndexWhenInterpreting_ExpectArgsInVectorRetrieved)
+{
+    std::string input{"vector = [1, 2, 3];stored1 = vector[0];stored2 = vector[1];stored3 = vector[2];"};
+    Context* context = new Context();
+    Interpreter interpreter{context};
+    Parser parser;
+    std::vector<ParseTree> trees = parser.parse_from_string(input);
+    interpreter.interpret_trees(trees);
+
+    ASSERT_EQ(context->get("stored1").as_number(), 1);
+    ASSERT_EQ(context->get("stored2").as_number(), 2);
+    ASSERT_EQ(context->get("stored3").as_number(), 3);
 }

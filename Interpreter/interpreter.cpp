@@ -175,9 +175,29 @@ RuntimeValue Interpreter::evaluate_vector_node(ParseNode* node)
 
 RuntimeValue Interpreter::evaluate_index_node(ParseNode* node)
 {
-    std::string parentVectorName = node->get_parent()->get_value()->getTokenText();
-    RuntimeValue storedValue = context->get(parentVectorName);
-    return storedValue;
+    const std::string vectorName = node->get_value()->getTokenText();
+    RuntimeValue storedValue = context->get(vectorName);
+    if (!storedValue.is<RuntimeValue::RuntimeVector>())
+    {
+        throw std::runtime_error("Cannot index a non-vector value: " + vectorName);
+    }
+    const auto& elements = storedValue.as<RuntimeValue::RuntimeVector>();
+    const auto& children = node->get_children();
+    if (children.size() != 1)
+    {
+        throw std::runtime_error("Vector index must have exactly one expression");
+    }
+    const double numericIndex = evaluate_node(children[0].get()).as_number();
+    if (numericIndex < 0 || numericIndex != static_cast<std::size_t>(numericIndex))
+    {
+        throw std::runtime_error("Vector index must be a non-negative integer");
+    }
+    const auto index = static_cast<std::size_t>(numericIndex);
+    if (index >= elements.size())
+    {
+        throw std::out_of_range("Vector index is out of range");
+    }
+    return elements[index];
 }
 
 RuntimeValue Interpreter::find_cad_object_invoke(std::shared_ptr<CADObject> CadObject, std::string method, std::vector<RuntimeValue> args)

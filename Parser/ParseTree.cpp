@@ -46,6 +46,7 @@ std::string token_type_name(ParseToken::TokenType type)
         case TokenType::MemberMethod: return "MemberMethod";
         case TokenType::Start:        return "Start";
         case TokenType::Vector:       return "Vector";
+        case TokenType::Index:        return "Index";
     }
     return "Unknown";
 }

@@ -6,6 +6,7 @@
 #include "parseTokens/StartToken.hpp"
 #include "parseTokens/VariableToken.hpp"
 #include "parseTokens/VectorToken.hpp"
+#include "parseTokens/IndexToken.hpp"
 #include <ranges>
 #include <string_view>
 #include <cctype>
@@ -80,6 +81,7 @@ void Parser::parse_statement(ParseNode* parentNode, std::istream& statement)
         else if (character == ']')
         {
             parse_on_close_square_bracket(parentNode, statement, tokenText);
+            return;
         }
         else if (character != '\n' && character != ' ' && character != '\t') {
             tokenText << character;
@@ -182,11 +184,15 @@ void Parser::parse_on_end_of_statement(ParseNode *parentNode, std::istream &inpu
 
 void Parser::parse_on_open_square_bracket(ParseNode* parentNode, std::istream& inputStream, std::ostringstream& tokenText)
 {
-    if (!tokenText.str().empty())
+    const std::string precedingToken = tokenText.str();
+    tokenText.str("");
+    tokenText.clear();
+    if (!precedingToken.empty())
     {
-        parentNode->add_child(new ArgumentToken(tokenText.str()));
-        tokenText.str("");
-        tokenText.clear();
+        parentNode->add_child(new IndexToken(precedingToken));
+        ParseNode* indexNode = parentNode->get_children().back().get();
+        parse_statement(indexNode, inputStream);
+        return;
     }
     parentNode->add_child(new VectorToken());
     ParseNode* vectorNode = parentNode->get_children().back().get();
