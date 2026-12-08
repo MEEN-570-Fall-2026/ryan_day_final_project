@@ -258,9 +258,9 @@ Eigen::SparseMatrix<double> SolverHelpers::create_free_stiffness_matrix(Eigen::S
     for (int i = 0; i < freeDofsList.size(); i++)
     {
         int dof = freeDofsList[i];
-        if (dof > freeDofsList.size() || dof < 1)
+        if (dof > freeDofsList.size() || dof < 0)
         {
-            throw std::out_of_range("Degree of freedom out side of stiffness matrix!");
+            throw std::out_of_range("Degree of freedom outside of stiffness matrix!");
         }
         if (freeGlobalValues[dof] != -1)
         {
