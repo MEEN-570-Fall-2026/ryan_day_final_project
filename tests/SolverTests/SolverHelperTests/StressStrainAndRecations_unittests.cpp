@@ -137,3 +137,34 @@ TEST(ElementStrain, GivenScaledTetrahedronWithLinearXExtension_WhenComputingStra
         EXPECT_NEAR(actual[i], expected[i], 1e-12);
     }
 }
+
+TEST(ElementStress, GivenPureXStrainInIsotropicMaterial_WhenComputingStress_ExpectKnownStress)
+{
+    std::vector<std::shared_ptr<Point>> vertices{
+        std::make_shared<Point>(0.0, 0.0, 0.0),
+        std::make_shared<Point>(1.0, 0.0, 0.0),
+        std::make_shared<Point>(0.0, 1.0, 0.0),
+        std::make_shared<Point>(0.0, 0.0, 1.0)
+    };
+
+    Tetrahedron tet{vertices};
+    IsotropicMaterial material;
+    material.set_modulus_of_elasticity(200);
+    material.set_poissons_ratio(0.25);
+
+    Eigen::Matrix<double, 12, 1> elementDisplacements;
+    elementDisplacements <<
+        0.0,   0.0, 0.0, 
+        0.001, 0.0, 0.0, 
+        0.0,   0.0, 0.0, 
+        0.0,   0.0, 0.0; 
+
+    const Eigen::Matrix<double, 6, 1> actual = SolverHelpers::compute_element_stress(tet, elementDisplacements, material);
+
+    Eigen::Matrix<double, 6, 1> expected;
+    expected << 0.24, 0.08, 0.08, 0.0, 0.0, 0.0;
+
+    for (Eigen::Index i = 0; i < expected.size(); ++i) {
+        EXPECT_NEAR(actual[i], expected[i], 1e-12);
+    }
+}
