@@ -262,8 +262,9 @@ TEST(ElementStress, GivenRigidTranslation_WhenComputingStress_ExpectZeroStress)
 TEST(ReactionForceVector, GivenOneConstrainedDof_WhenComputingReactions_ExpectSupportReaction)
 {
     Eigen::Matrix2d denseStiffness;
-    denseStiffness << 4.0, -2.0,
-                     -2.0,  2.0;
+    denseStiffness << 
+        4.0, -2.0,
+        -2.0,  2.0;
 
     Eigen::SparseMatrix<double> globalStiffness = denseStiffness.sparseView();
 
