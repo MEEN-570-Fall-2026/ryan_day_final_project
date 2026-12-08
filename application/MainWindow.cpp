@@ -162,7 +162,8 @@ void MainWindow::new_file()
 void MainWindow::run_code()
 {
   delete context;
-  context = new Context(std::make_shared<VtkSceneRenderer>(), std::make_shared<Mesher>(), std::make_shared<StructuralSolver>());
+  std::shared_ptr<Mesher> mesher = std::make_shared<Mesher>();
+  context = new Context(std::make_shared<VtkSceneRenderer>(), mesher, std::make_shared<StructuralSolver>(*mesher));
   interpreter = Interpreter(context);
   try {
     std::string text = ui->codeEditor->toPlainText().toStdString();

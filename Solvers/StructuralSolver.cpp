@@ -3,7 +3,7 @@
 #include <Eigen/Dense>
 #include "solutions/StructuralSolution.hpp"
 
-StructuralSolver::StructuralSolver(Mesher mesher) : Solver{mesher}
+StructuralSolver::StructuralSolver(Mesher& mesher) : Solver{mesher}
 {
     for (std::shared_ptr<Mesh> meshPtr : mesher.get_meshes()) {
         meshLoads[meshPtr] = std::vector<PointLoad>();
@@ -20,10 +20,10 @@ std::vector<PointLoad> StructuralSolver::get_loads_from_mesh(std::shared_ptr<Mes
     return meshLoads[meshSharedPtr];
 }
 
-std::vector<std::unique_ptr<Solution>> StructuralSolver::solve()
+std::vector<std::shared_ptr<Solution>> StructuralSolver::solve()
 {
     allign_constraints();
-    std::vector<std::unique_ptr<Solution>> solutions;
+    std::vector<std::shared_ptr<Solution>> solutions;
     for (std::shared_ptr<Mesh> mesh : mesher.get_meshes())
     {
         solutions.push_back(solve_single_mesh(mesh));
@@ -31,7 +31,7 @@ std::vector<std::unique_ptr<Solution>> StructuralSolver::solve()
     return solutions;
 }
 
-std::unique_ptr<Solution> StructuralSolver::solve_single_mesh(std::shared_ptr<Mesh> mesh)
+std::shared_ptr<Solution> StructuralSolver::solve_single_mesh(std::shared_ptr<Mesh> mesh)
 {
     std::vector<Tetrahedron> tets = mesh->get_all_tets();
     IsotropicMaterial material = get_mesh_material(mesh);
@@ -98,8 +98,8 @@ RuntimeValue StructuralSolver::invoke(const std::string &method, const std::vect
     }
     else if (method == "solve" && args.size() == 0)
     {
-        solve();
-        return RuntimeValue{};
+        std::vector<std::shared_ptr<Solution>> solutions = solve();
+        return RuntimeValue{solutions};
     }
     throw std::runtime_error("Unknown method " + method + " with supplied arguments!");
 }

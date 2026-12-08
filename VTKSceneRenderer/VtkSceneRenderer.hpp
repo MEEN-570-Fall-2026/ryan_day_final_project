@@ -29,7 +29,7 @@ private:
     void add_objects(const std::vector<RuntimeValue>& args) override;
     void renderObject3d(Object3d* sceneObject, std::vector<vtkSmartPointer<vtkDataSet>>& sceneVector) const;
     vtkSmartPointer<vtkUnstructuredGrid> convert_mesh(const Mesh& mesh) const;
-    vtkSmartPointer<vtkUnstructuredGrid> renderSolution(const Mesh& mesh, const StructuralSolution& solution, double deformationScale) const;
+    vtkSmartPointer<vtkUnstructuredGrid> renderSolution(const StructuralSolution& solution) const;
 
 };
 

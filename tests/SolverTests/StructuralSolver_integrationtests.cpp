@@ -134,7 +134,7 @@ TEST(StructuralSolver, GivenConfiguredMesh_WhenSolving_ReturnsStructuralSolution
 
     configure_material_and_supports(solver, mesh);
 
-    std::vector<std::unique_ptr<Solution>> solutions = solver.solve();
+    std::vector<std::shared_ptr<Solution>> solutions = solver.solve();
 
     ASSERT_EQ(solutions.size(), 1);
 

@@ -5,6 +5,7 @@
 #include <string>
 #include <variant>
 #include <stdexcept>
+#include <vector>
 
 class CADObject; // Forward Declaration for compiler
 class ViewerAPI;
@@ -27,6 +28,7 @@ class RuntimeValue {
         using StructuralPointConstraintPointer = std::shared_ptr<StructuralPointConstraint>;
         using PointLoadPointer = std::shared_ptr<PointLoad>;
         using IsotropicMaterialPointer = std::shared_ptr<IsotropicMaterial>;
+        using SolutionsPointers = std::vector<std::shared_ptr<Solution>>;
         using Storage = std::variant<
             std::monostate,
             int,
@@ -41,7 +43,8 @@ class RuntimeValue {
             SolutionPointer,
             StructuralPointConstraintPointer,
             PointLoadPointer,
-            IsotropicMaterialPointer
+            IsotropicMaterialPointer,
+            SolutionsPointers
         >;
 
         RuntimeValue() = default;
@@ -57,6 +60,7 @@ class RuntimeValue {
         RuntimeValue(StructuralPointConstraintPointer value);
         RuntimeValue(PointLoadPointer value);
         RuntimeValue(IsotropicMaterialPointer value);
+        RuntimeValue(SolutionsPointers value);
 
         template <typename T>
         bool is() const {

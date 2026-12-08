@@ -34,7 +34,7 @@ void StructuralSolution::set_deformation_scale(double value)
     deformationScale = value;
 }
 
-double StructuralSolution::get_deformation_scale()
+double StructuralSolution::get_deformation_scale() const
 {
     return deformationScale;
 }

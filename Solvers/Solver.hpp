@@ -11,7 +11,7 @@
 
 class Solver : public CADObject {
     public:
-        explicit Solver(Mesher mesher);
+        explicit Solver(Mesher& mesher);
 
         void assign_material_to_mesh(std::shared_ptr<Mesh> meshSharedPtr, IsotropicMaterial& material);
         IsotropicMaterial get_mesh_material(std::shared_ptr<Mesh> meshSharedPtr);
@@ -21,7 +21,7 @@ class Solver : public CADObject {
 
         void allign_constraints();
 
-        virtual std::vector<std::unique_ptr<Solution>> solve() = 0;
+        virtual std::vector<std::shared_ptr<Solution>> solve() = 0;
 
     protected:
         Mesher mesher;

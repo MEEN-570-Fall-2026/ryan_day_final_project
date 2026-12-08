@@ -28,6 +28,19 @@ std::vector<vtkSmartPointer<vtkDataSet>> VtkSceneRenderer::render_scene() const
             sceneVector.push_back(convert_mesh(*meshPtr));
         }
     }
+    for (const auto& solution : solutionObjects)
+    {
+        if (!solution) {
+            continue;
+        }
+
+        auto structural =
+            std::dynamic_pointer_cast<StructuralSolution>(solution);
+
+        if (structural) {
+            sceneVector.push_back(renderSolution(*structural));
+        }
+    }
     return sceneVector;
 }
 
@@ -106,9 +119,11 @@ vtkSmartPointer<vtkUnstructuredGrid> VtkSceneRenderer::convert_mesh(const Mesh& 
     return grid;
 }
 
-vtkSmartPointer<vtkUnstructuredGrid> VtkSceneRenderer::renderSolution(const Mesh& mesh, const StructuralSolution& solution, double deformationScale) const
+vtkSmartPointer<vtkUnstructuredGrid> VtkSceneRenderer::renderSolution(const StructuralSolution& solution) const
 {
-    const auto& nodes = mesh.get_point_cloud();
+    std::shared_ptr<Mesh> mesh = solution.get_mesh();
+    double deformationScale = solution.get_deformation_scale();
+    const auto& nodes = mesh->get_point_cloud();
     const Eigen::VectorXd displacements = solution.get_displacements();
 
     const Eigen::Index expectedSize =
@@ -119,7 +134,7 @@ vtkSmartPointer<vtkUnstructuredGrid> VtkSceneRenderer::renderSolution(const Mesh
             "Displacement vector size does not match mesh node count");
     }
 
-    auto grid = convert_mesh(mesh);
+    auto grid = convert_mesh(*mesh);
 
     vtkNew<vtkPoints> deformedPoints;
     deformedPoints->SetNumberOfPoints(

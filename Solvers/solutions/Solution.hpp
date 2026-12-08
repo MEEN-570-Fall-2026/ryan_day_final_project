@@ -11,7 +11,7 @@ class Solution
         Solution(std::vector<Tetrahedron> tets, std::shared_ptr<Mesh> mesh);
         virtual ~Solution() = default;
         std::vector<Tetrahedron> get_tets() const;
-        std::shared_ptr<Mesh> get_mesh();
+        std::shared_ptr<Mesh> get_mesh() const;
 
     protected:
         std::vector<Tetrahedron> tets;

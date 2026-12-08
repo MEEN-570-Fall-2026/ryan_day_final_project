@@ -48,6 +48,10 @@ RuntimeValue::RuntimeValue(IsotropicMaterialPointer value) : value{value}
 {
 }
 
+RuntimeValue::RuntimeValue(SolutionsPointers value) : value{value}
+{
+}
+
 double RuntimeValue::as_number() const
 {
     if (const auto* stored = std::get_if<int>(&value)) {

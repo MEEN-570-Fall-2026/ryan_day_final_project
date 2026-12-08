@@ -4,7 +4,7 @@
 #include "UnassignedMaterialException.hpp"
 #include "UnboundedPointException.hpp"
 
-Solver::Solver(Mesher mesher) : mesher{mesher}
+Solver::Solver(Mesher& mesher) : mesher{mesher}
 {
     for (std::shared_ptr<Mesh> meshPtr : mesher.get_meshes()) {
         meshMaterials[meshPtr] = std::nullopt;
