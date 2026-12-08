@@ -44,7 +44,8 @@ RuntimeValue StructuralSolution::invoke(const std::string& method, const std::ve
     if (method == "set_deformation_scale" && args.size() == 1)
     {
         double value = args[0].as_number();
-        return RuntimeValue{value};
+        set_deformation_scale(value);
+        return RuntimeValue{};
     }
     else if (method == "get_deformation_scale" && args.size() == 0)
     {

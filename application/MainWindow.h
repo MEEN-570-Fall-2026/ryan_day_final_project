@@ -12,7 +12,7 @@
 #include "VtkSceneRenderer.hpp"
 #include "ConsoleLogger.hpp"
 #include <memory>
-#include "mesher.hpp"
+#include "Mesher.hpp"
 
 namespace Ui {
   class MainWindow;

@@ -8,6 +8,11 @@
 #include <vtkRenderWindowInteractor.h>
 #include <vtkGenericOpenGLRenderWindow.h>
 #include <vtkExtractEdges.h>
+#include <vtkScalarBarActor.h>
+#include <vtkDataArray.h>
+#include <vtkLookupTable.h>
+#include <vtkPointData.h>
+#include <vtkTextProperty.h>
 #include <QVTKOpenGLNativeWidget.h>
 #include <vtkPolyDataMapper.h>
 #include <QGridLayout>
@@ -20,6 +25,7 @@
 #include <QFile>
 #include <QIODevice>
 #include <QDebug>
+#include <string>
 
 MainWindow::MainWindow(QWidget* parent) :
   QMainWindow(parent),
@@ -59,14 +65,47 @@ void MainWindow::setup_vtk_pipeline(VtkSceneRenderer* viewer)
     auto window = vtkSmartPointer<vtkGenericOpenGLRenderWindow>::New();
     mRenderer = vtkSmartPointer<vtkRenderer>::New();
     window->AddRenderer(mRenderer);
+    bool displacementLegendAdded = false;
     for (const auto& scene : sceneData)
     {
         auto mapper = vtkSmartPointer<vtkDataSetMapper>::New();
         mapper->SetInputData(scene);
         auto actor = vtkSmartPointer<vtkActor>::New();
         actor->SetMapper(mapper);
+        bool isDisplacementResult = false;
         if (auto* grid = vtkUnstructuredGrid::SafeDownCast(scene.GetPointer()))
         {
+          auto* scalars = grid->GetPointData()->GetScalars();
+          if (scalars && scalars->GetName() &&
+              std::string{scalars->GetName()} == "Displacement Magnitude")
+          {
+            isDisplacementResult = true;
+            auto lookupTable = vtkSmartPointer<vtkLookupTable>::New();
+            lookupTable->SetRange(scalars->GetRange());
+            lookupTable->Build();
+            mapper->SetLookupTable(lookupTable);
+            mapper->SetScalarModeToUsePointData();
+            mapper->SetColorModeToMapScalars();
+            mapper->SetScalarRange(scalars->GetRange());
+
+            if (!displacementLegendAdded)
+            {
+              auto scalarBar = vtkSmartPointer<vtkScalarBarActor>::New();
+              scalarBar->SetLookupTable(lookupTable);
+              scalarBar->SetUnconstrainedFontSize(true);
+              scalarBar->SetTitle("Displacement\nMagnitude");
+              scalarBar->GetTitleTextProperty()->SetFontSize(12);
+              scalarBar->SetNumberOfLabels(5);
+              scalarBar->SetPosition(0.84, 0.08);
+              scalarBar->SetWidth(0.10);
+              scalarBar->SetHeight(0.76);
+              scalarBar->GetTitleTextProperty()->SetColor(1.0, 1.0, 1.0);
+              scalarBar->GetLabelTextProperty()->SetColor(1.0, 1.0, 1.0);
+              mRenderer->AddActor(scalarBar);
+              displacementLegendAdded = true;
+            }
+          }
+
           auto edges = vtkSmartPointer<vtkExtractEdges>::New();
           edges->SetInputData(grid);
 
@@ -80,17 +119,8 @@ void MainWindow::setup_vtk_pipeline(VtkSceneRenderer* viewer)
 
           mRenderer->AddActor(edgeActor);
         }
-        else
-        {
-          auto mapper = vtkSmartPointer<vtkDataSetMapper>::New();
-          mapper->SetInputData(scene);
-
-          auto actor = vtkSmartPointer<vtkActor>::New();
-          actor->SetMapper(mapper);
-          mRenderer->AddActor(actor);
-        }
         mRenderer->AddActor(actor);
-        actor->GetProperty()->SetOpacity(0.5);
+        actor->GetProperty()->SetOpacity(isDisplacementResult ? 1.0 : 0.5);
     }
     mQVtkWidget->setRenderWindow(window);
     mRenderer->ResetCamera();
