@@ -258,3 +258,26 @@ TEST(ElementStress, GivenRigidTranslation_WhenComputingStress_ExpectZeroStress)
 
     EXPECT_NEAR(actual.norm(), 0.0, 1e-12);
 }
+
+TEST(ReactionForceVector, GivenOneConstrainedDof_WhenComputingReactions_ExpectSupportReaction)
+{
+    Eigen::Matrix2d denseStiffness;
+    denseStiffness << 4.0, -2.0,
+                     -2.0,  2.0;
+
+    Eigen::SparseMatrix<double> globalStiffness = denseStiffness.sparseView();
+
+    Eigen::VectorXd displacements(2);
+    displacements << 0.0, 3.0;
+
+    Eigen::VectorXd globalForce(2);
+    globalForce << 0.0, 6.0;
+
+    std::map<int, double> constrainedDofs{{0, 0.0}};
+
+    Eigen::VectorXd actual = SolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs);
+
+    ASSERT_EQ(actual.size(), 2);
+    EXPECT_DOUBLE_EQ(actual[0], -6.0); 
+    EXPECT_DOUBLE_EQ(actual[1], 0.0); 
+}
