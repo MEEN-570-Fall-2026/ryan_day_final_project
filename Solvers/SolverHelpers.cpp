@@ -8,7 +8,7 @@
 #include "UnboundedPointException.hpp"
 #include "UnassignedConstraintException.hpp"
 #include "OverlappingConstraintException.hpp"
-
+#include "Eigen/SparseCholesky"
 
 
 Eigen::Matrix3d SolverHelpers::compute_tet_edge_matrix(Tetrahedron &tet)
@@ -319,4 +319,18 @@ Eigen::VectorXd SolverHelpers::create_reduced_force_vector(Eigen::SparseMatrix<d
         }
     }
     return reducedForce;
+}
+
+Eigen::VectorXd SolverHelpers::solve_for_free_displacements(Eigen::SparseMatrix<double> freeStiffnessMatrix, Eigen::VectorXd reducedForce)
+{
+    Eigen::SimplicialLDLT<Eigen::SparseMatrix<double>> solver;
+    solver.compute(freeStiffnessMatrix);
+    if (solver.info() != Eigen::Success) {
+        throw std::runtime_error("Failed to factorize Free Stiffness Matrix");
+    }
+    Eigen::VectorXd freeDisplacements = solver.solve(reducedForce);
+    if (solver.info() != Eigen::Success || !freeDisplacements.allFinite()) {
+        throw std::runtime_error("Failed to solve for free displacements");
+    }
+    return freeDisplacements;
 }
