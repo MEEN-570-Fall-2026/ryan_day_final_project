@@ -30,6 +30,7 @@ namespace SolverHelpers {
     Eigen::SparseMatrix<double> create_free_stiffness_matrix(const Eigen::SparseMatrix<double>& globalStiffnessMatrix, const std::vector<int>& freeDofsList);
     Eigen::VectorXd create_reduced_force_vector(Eigen::SparseMatrix<double>& globalStiffnessMatrix, Eigen::VectorXd& globalForceVector, std::vector<int>& freeDofsList, std::map<int, double>& constrainedDegreesOfFreedom);
     Eigen::VectorXd solve_for_free_displacements(Eigen::SparseMatrix<double> freeStiffnessMatrix, Eigen::VectorXd reducedForce);
+    Eigen::VectorXd create_full_displacement_vector(Eigen::SparseMatrix<double>& globalStiffnessMatrix, std::vector<int>& freeDofs, Eigen::VectorXd& freeDisplacements, std::map<int, double>& prescribedDofs);
 };
 
 #endif

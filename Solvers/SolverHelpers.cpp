@@ -338,3 +338,16 @@ Eigen::VectorXd SolverHelpers::solve_for_free_displacements(Eigen::SparseMatrix<
     }
     return freeDisplacements;
 }
+
+Eigen::VectorXd SolverHelpers::create_full_displacement_vector(Eigen::SparseMatrix<double>& globalStiffnessMatrix, std::vector<int>& freeDofs, Eigen::VectorXd& freeDisplacements, std::map<int, double>& prescribedDofs)
+{
+    Eigen::VectorXd displacements = Eigen::VectorXd::Zero(globalStiffnessMatrix.rows());
+    for (const auto& [dof, value] : prescribedDofs) {
+        displacements[dof] = value;
+    }
+    for (std::size_t i = 0; i < freeDofs.size(); ++i) {
+        displacements[freeDofs[i]] =
+            freeDisplacements[static_cast<Eigen::Index>(i)];
+    }
+    return displacements;
+}

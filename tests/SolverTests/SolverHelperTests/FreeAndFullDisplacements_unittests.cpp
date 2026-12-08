@@ -109,3 +109,29 @@ TEST(FreeDisplacements, GivenSingularStiffnessMatrix_WhenSolving_ExpectRuntimeEr
 
     EXPECT_THROW(SolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForce), std::runtime_error);
 }
+
+TEST(FullDisplacementVector, GivenFreeAndConstrainedDisplacements_WhenCreatingVector_ExpectValuesAtGlobalDofs)
+{
+    Eigen::SparseMatrix<double> globalStiffness(6, 6);
+
+    std::vector<int> freeDofs{1, 3, 4};
+
+    Eigen::VectorXd freeDisplacements(3);
+    freeDisplacements << 1.1, -2.2, 0.3;
+
+    std::map<int, double> prescribedDofs{
+        {0, 0.1},
+        {2, -0.2},
+        {5, 0.0}
+    };
+
+    Eigen::VectorXd actual = SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs);
+
+    Eigen::VectorXd expected(6);
+    expected << 0.1, 1.1, -0.2, -2.2, 0.3, 0.0;
+
+    ASSERT_EQ(actual.size(), expected.size());
+    for (Eigen::Index i = 0; i < expected.size(); ++i) {
+        EXPECT_DOUBLE_EQ(actual[i], expected[i]);
+    }
+}
