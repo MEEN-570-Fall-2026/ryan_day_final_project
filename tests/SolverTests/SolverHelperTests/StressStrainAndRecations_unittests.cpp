@@ -168,3 +168,93 @@ TEST(ElementStress, GivenPureXStrainInIsotropicMaterial_WhenComputingStress_Expe
         EXPECT_NEAR(actual[i], expected[i], 1e-12);
     }
 }
+
+TEST(ElementStress, GivenUniaxialStressState_WhenComputingStress_ExpectLateralStressToBeZero)
+{
+    std::vector<std::shared_ptr<Point>> vertices{
+        std::make_shared<Point>(0.0, 0.0, 0.0),
+        std::make_shared<Point>(1.0, 0.0, 0.0),
+        std::make_shared<Point>(0.0, 1.0, 0.0),
+        std::make_shared<Point>(0.0, 0.0, 1.0)
+    };
+
+    Tetrahedron tet{vertices};
+    IsotropicMaterial material;
+    material.set_modulus_of_elasticity(200);
+    material.set_poissons_ratio(0.25);
+
+    // epsilon_xx = 0.001; lateral strains are -nu * epsilon_xx.
+    Eigen::Matrix<double, 12, 1> elementDisplacements;
+    elementDisplacements <<
+        0.0,       0.0,       0.0,
+        0.001,     0.0,       0.0,
+        0.0,      -0.00025,   0.0,
+        0.0,       0.0,      -0.00025;
+
+    Eigen::Matrix<double, 6, 1> actual =
+        SolverHelpers::compute_element_stress(tet, elementDisplacements, material);
+
+    Eigen::Matrix<double, 6, 1> expected;
+    expected << 0.2, 0.0, 0.0, 0.0, 0.0, 0.0;
+
+    for (Eigen::Index i = 0; i < expected.size(); ++i) {
+        EXPECT_NEAR(actual[i], expected[i], 1e-12);
+    }
+}
+
+TEST(ElementStress, GivenPureXYShear_WhenComputingStress_ExpectXYShearStress)
+{
+    std::vector<std::shared_ptr<Point>> vertices{
+        std::make_shared<Point>(0.0, 0.0, 0.0),
+        std::make_shared<Point>(1.0, 0.0, 0.0),
+        std::make_shared<Point>(0.0, 1.0, 0.0),
+        std::make_shared<Point>(0.0, 0.0, 1.0)
+    };
+
+    Tetrahedron tet{vertices};
+    IsotropicMaterial material;
+    material.set_modulus_of_elasticity(200);
+    material.set_poissons_ratio(0.25);
+
+    Eigen::Matrix<double, 12, 1> elementDisplacements;
+    elementDisplacements <<
+        0.0,   0.0, 0.0,
+        0.0,   0.0, 0.0,
+        0.002, 0.0, 0.0,
+        0.0,   0.0, 0.0;
+
+    Eigen::Matrix<double, 6, 1> actual = SolverHelpers::compute_element_stress(tet, elementDisplacements, material);
+
+    Eigen::Matrix<double, 6, 1> expected;
+    expected << 0.0, 0.0, 0.0, 0.16, 0.0, 0.0;
+
+    for (Eigen::Index i = 0; i < expected.size(); ++i) {
+        EXPECT_NEAR(actual[i], expected[i], 1e-12);
+    }
+}
+
+TEST(ElementStress, GivenRigidTranslation_WhenComputingStress_ExpectZeroStress)
+{
+    std::vector<std::shared_ptr<Point>> vertices{
+        std::make_shared<Point>(0.0, 0.0, 0.0),
+        std::make_shared<Point>(1.0, 0.0, 0.0),
+        std::make_shared<Point>(0.0, 1.0, 0.0),
+        std::make_shared<Point>(0.0, 0.0, 1.0)
+    };
+
+    Tetrahedron tet{vertices};
+    IsotropicMaterial material;
+    material.set_modulus_of_elasticity(200);
+    material.set_poissons_ratio(0.25);
+
+    Eigen::Matrix<double, 12, 1> elementDisplacements;
+    elementDisplacements <<
+        2.0, -1.0, 0.5,
+        2.0, -1.0, 0.5,
+        2.0, -1.0, 0.5,
+        2.0, -1.0, 0.5;
+
+    Eigen::Matrix<double, 6, 1> actual = SolverHelpers::compute_element_stress(tet, elementDisplacements, material);
+
+    EXPECT_NEAR(actual.norm(), 0.0, 1e-12);
+}
