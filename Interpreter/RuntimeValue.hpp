@@ -29,6 +29,7 @@ class RuntimeValue {
         using PointLoadPointer = std::shared_ptr<PointLoad>;
         using IsotropicMaterialPointer = std::shared_ptr<IsotropicMaterial>;
         using SolutionsPointers = std::vector<std::shared_ptr<Solution>>;
+        using RuntimeVector = std::vector<RuntimeValue>;
         using Storage = std::variant<
             std::monostate,
             int,
@@ -45,7 +46,8 @@ class RuntimeValue {
             StructuralPointConstraintPointer,
             PointLoadPointer,
             IsotropicMaterialPointer,
-            SolutionsPointers
+            SolutionsPointers,
+            RuntimeVector
         >;
 
         RuntimeValue() = default;
@@ -64,6 +66,7 @@ class RuntimeValue {
         RuntimeValue(PointLoadPointer value);
         RuntimeValue(IsotropicMaterialPointer value);
         RuntimeValue(SolutionsPointers value);
+        RuntimeValue(RuntimeVector value);
 
         template <typename T>
         bool is() const {

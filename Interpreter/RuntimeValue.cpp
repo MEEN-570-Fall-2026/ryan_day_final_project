@@ -60,6 +60,10 @@ RuntimeValue::RuntimeValue(SolutionsPointers value) : value{value}
 {
 }
 
+RuntimeValue::RuntimeValue(RuntimeVector value) : value{value}
+{
+}
+
 double RuntimeValue::as_number() const
 {
     if (const auto* stored = std::get_if<int>(&value)) {

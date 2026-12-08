@@ -154,3 +154,18 @@ TEST(Interpreter, GivenAnIncorrectlySpelledVairable_WhenInterpretingStatement_Ex
     std::cout << "Tree 0:\n" << trees[1].to_string() << std::endl;
     ASSERT_THROW(interpreter.interpret_trees(trees), ContextException);
 }
+
+TEST(Interpreter, GivenAnEmptyVectorInput_WhenInterpreting_ExpectEmptyVectorOutput)
+{
+    std::string input{"vector = [];"};
+    Context* context = new Context();
+    Interpreter interpreter{context};
+    Parser parser;
+    std::vector<ParseTree> trees = parser.parse_from_string(input);
+    interpreter.interpret(trees[0]);
+    Cube expectedCube{1, 1, 1};
+
+    RuntimeValue::RuntimeVector retrieved = context->get("vector").as<RuntimeValue::RuntimeVector>();
+
+    ASSERT_TRUE(retrieved.empty());
+}

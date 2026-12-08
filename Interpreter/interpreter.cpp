@@ -57,6 +57,10 @@ RuntimeValue Interpreter::evaluate_node(ParseNode* node)
             return evaluate_variable_node(node);
         case ParseToken::TokenType::MemberMethod:
             return evaluate_member_method_node(node);
+        case ParseToken::TokenType::Vector:
+            return evaluate_vector_node(node);
+        case ParseToken::TokenType::Index:
+            return evaluate_index_node(node);
     }
 }
 
@@ -155,6 +159,16 @@ RuntimeValue Interpreter::evaluate_member_method_node(ParseNode* node)
         }
         return find_cad_object_invoke(retrieved, method, args);
     }
+}
+
+RuntimeValue Interpreter::evaluate_vector_node(ParseNode *node)
+{
+    return RuntimeValue();
+}
+
+RuntimeValue Interpreter::evaluate_index_node(ParseNode *node)
+{
+    return RuntimeValue();
 }
 
 RuntimeValue Interpreter::find_cad_object_invoke(std::shared_ptr<CADObject> CadObject, std::string method, std::vector<RuntimeValue> args)
