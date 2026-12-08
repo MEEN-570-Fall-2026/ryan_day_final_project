@@ -31,3 +31,109 @@ TEST(ElementStrain, GivenLinearExtensionInX_WhenComputingStrain_ExpectKnownXStra
         EXPECT_NEAR(actual[i], expected[i], 1e-12);
     }
 }
+
+TEST(ElementStrain, GivenRigidTranslation_WhenComputingStrain_ExpectZeroStrain)
+{
+    std::vector<std::shared_ptr<Point>> vertices{
+        std::make_shared<Point>(0.0, 0.0, 0.0),
+        std::make_shared<Point>(1.0, 0.0, 0.0),
+        std::make_shared<Point>(0.0, 1.0, 0.0),
+        std::make_shared<Point>(0.0, 0.0, 1.0)
+    };
+
+    Tetrahedron tet{vertices};
+
+    Eigen::Matrix<double, 12, 1> elementDisplacements;
+    elementDisplacements <<
+        2.0, -1.0, 0.5,
+        2.0, -1.0, 0.5,
+        2.0, -1.0, 0.5,
+        2.0, -1.0, 0.5;
+
+    const Eigen::Matrix<double, 6, 1> actual = SolverHelpers::compute_element_strain(tet, elementDisplacements);
+
+    EXPECT_NEAR(actual.norm(), 0.0, 1e-12);
+}
+
+TEST(ElementStrain, GivenRigidRotationAboutZ_WhenComputingStrain_ExpectZeroStrain)
+{
+    std::vector<std::shared_ptr<Point>> vertices{
+        std::make_shared<Point>(0.0, 0.0, 0.0),
+        std::make_shared<Point>(1.0, 0.0, 0.0),
+        std::make_shared<Point>(0.0, 1.0, 0.0),
+        std::make_shared<Point>(0.0, 0.0, 1.0)
+    };
+
+    Tetrahedron tet{vertices};
+
+    const double omega = 0.1;
+
+    Eigen::Matrix<double, 12, 1> elementDisplacements;
+    elementDisplacements <<
+         0.0, 0.0, 0.0,
+         0.0, omega, 0.0,
+        -omega, 0.0, 0.0,
+         0.0, 0.0, 0.0;
+
+    const Eigen::Matrix<double, 6, 1> actual = SolverHelpers::compute_element_strain(tet, elementDisplacements);
+
+    EXPECT_NEAR(actual.norm(), 0.0, 1e-12);
+}
+
+TEST(ElementStrain, GivenGeneralLinearDisplacementField_WhenComputingStrain_ExpectAllComponents)
+{
+    std::vector<std::shared_ptr<Point>> vertices{
+        std::make_shared<Point>(0.0, 0.0, 0.0),
+        std::make_shared<Point>(1.0, 0.0, 0.0),
+        std::make_shared<Point>(0.0, 1.0, 0.0),
+        std::make_shared<Point>(0.0, 0.0, 1.0)
+    };
+
+    Tetrahedron tet{vertices};
+
+    Eigen::Matrix<double, 12, 1> elementDisplacements;
+    elementDisplacements <<
+        0.00, 0.00, 0.00, 
+        0.01, 0.04, 0.07, 
+        0.02, 0.05, 0.08, 
+        0.03, 0.06, 0.09; 
+
+    const Eigen::Matrix<double, 6, 1> actual = SolverHelpers::compute_element_strain(tet, elementDisplacements);
+
+    Eigen::Matrix<double, 6, 1> expected;
+    expected << 0.01, 0.05, 0.09, 0.06, 0.14, 0.10;
+
+    for (Eigen::Index i = 0; i < expected.size(); ++i) 
+    {
+        EXPECT_NEAR(actual[i], expected[i], 1e-12);
+    }
+}
+
+TEST(ElementStrain, GivenScaledTetrahedronWithLinearXExtension_WhenComputingStrain_ExpectCorrectStrain)
+{
+    std::vector<std::shared_ptr<Point>> vertices{
+        std::make_shared<Point>(0.0, 0.0, 0.0),
+        std::make_shared<Point>(2.0, 0.0, 0.0),
+        std::make_shared<Point>(0.0, 3.0, 0.0),
+        std::make_shared<Point>(0.0, 0.0, 4.0)
+    };
+
+    Tetrahedron tet{vertices};
+
+    Eigen::Matrix<double, 12, 1> elementDisplacements;
+    elementDisplacements <<
+        0.0, 0.0, 0.0,
+        0.02, 0.0, 0.0,
+        0.0, 0.0, 0.0,
+        0.0, 0.0, 0.0;
+
+    const Eigen::Matrix<double, 6, 1> actual = SolverHelpers::compute_element_strain(tet, elementDisplacements);
+
+    Eigen::Matrix<double, 6, 1> expected;
+    expected << 0.01, 0.0, 0.0, 0.0, 0.0, 0.0;
+
+    for (Eigen::Index i = 0; i < expected.size(); ++i) 
+    {
+        EXPECT_NEAR(actual[i], expected[i], 1e-12);
+    }
+}
