@@ -10,6 +10,7 @@
 #include "parseTokens/StartToken.hpp"
 #include "parseTokens/VariableToken.hpp"
 #include "parseTokens/VectorToken.hpp"
+#include "parseTokens/IndexToken.hpp"
 #include "ParseTree.hpp"
 #include <format>
 
@@ -476,6 +477,38 @@ TEST(Parser, GivenAVectorWithArguments_WhenParsingText_ExpectVectorInitialized)
     vectorNode->add_child(new ArgumentToken("1"));
     vectorNode->add_child(new ArgumentToken("2"));
     vectorNode->add_child(new ArgumentToken("3"));
+
+
+    std::cout << "Expected:\n" << expectedParseTree1.to_string() << std::endl;
+    std::cout << "Actual:\n" << parseTrees[0].to_string() << std::endl;
+    ASSERT_EQ(expectedParseTree1, parseTrees[0]);
+}
+
+TEST(Parser, GivenAVectorWithArgumentsAndIndexing_WhenParsingText_ExpectCorrectIndexing)
+{
+    Parser parser;
+    std::string input = "vector = [1, 2, 3];value = vector[0];";
+    std::vector<ParseTree> parseTrees = parser.parse_from_string(input);
+
+    ParseToken* headToken = new StartToken{"StatementStart"};
+    ParseNode* headNode = new ParseNode(headToken, nullptr);
+    ParseTree expectedParseTree1{headNode};
+    headNode->add_child(new VariableToken{"vector"});
+    ParseNode* variableNode = headNode->get_children().back().get();
+    variableNode->add_child(new VectorToken());
+    ParseNode* vectorNode = variableNode->get_children().back().get();
+    vectorNode->add_child(new ArgumentToken("1"));
+    vectorNode->add_child(new ArgumentToken("2"));
+    vectorNode->add_child(new ArgumentToken("3"));
+
+    ParseToken* headToken2 = new StartToken{"StatementStart"};
+    ParseNode* headNode2 = new ParseNode(headToken2, nullptr);
+    ParseTree expectedParseTree2{headNode2};
+    headNode2->add_child(new VariableToken("value"));
+    ParseNode* variableNode2 = headNode2->get_children().back().get();
+    variableNode2->add_child(new ArgumentToken("vector"));
+    ParseNode* vectorNode2 = variableNode2->get_children().back().get();
+    vectorNode2->add_child(new IndexToken("0"));
 
 
     std::cout << "Expected:\n" << expectedParseTree1.to_string() << std::endl;

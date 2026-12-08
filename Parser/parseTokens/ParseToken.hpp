@@ -19,7 +19,8 @@ class ParseToken {
             Variable,
             MemberMethod,
             Start,
-            Vector
+            Vector,
+            Index
         };
 
         virtual TokenType get_type() const = 0;
