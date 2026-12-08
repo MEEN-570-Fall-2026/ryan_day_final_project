@@ -161,14 +161,23 @@ RuntimeValue Interpreter::evaluate_member_method_node(ParseNode* node)
     }
 }
 
-RuntimeValue Interpreter::evaluate_vector_node(ParseNode *node)
+RuntimeValue Interpreter::evaluate_vector_node(ParseNode* node)
 {
-    return RuntimeValue();
+    std::string vectorLabel = node->get_value()->getTokenText();
+    std::vector<RuntimeValue> runtimeVector;
+    const auto& children = node->get_children();
+    for (int i = 0; i < children.size(); i++)
+    {
+        runtimeVector.push_back(evaluate_argument_node(children[i].get()));
+    }
+    return RuntimeValue{runtimeVector};
 }
 
-RuntimeValue Interpreter::evaluate_index_node(ParseNode *node)
+RuntimeValue Interpreter::evaluate_index_node(ParseNode* node)
 {
-    return RuntimeValue();
+    std::string parentVectorName = node->get_parent()->get_value()->getTokenText();
+    RuntimeValue storedValue = context->get(parentVectorName);
+    return storedValue;
 }
 
 RuntimeValue Interpreter::find_cad_object_invoke(std::shared_ptr<CADObject> CadObject, std::string method, std::vector<RuntimeValue> args)

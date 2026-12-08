@@ -169,3 +169,21 @@ TEST(Interpreter, GivenAnEmptyVectorInput_WhenInterpreting_ExpectEmptyVectorOutp
 
     ASSERT_TRUE(retrieved.empty());
 }
+
+TEST(Interpreter, GivenAVectorWithArgs_WhenInterpreting_ExpectArgsStoredInVector)
+{
+    std::string input{"vector = [1, 2, 3];"};
+    Context* context = new Context();
+    Interpreter interpreter{context};
+    Parser parser;
+    std::vector<ParseTree> trees = parser.parse_from_string(input);
+    interpreter.interpret(trees[0]);
+    Cube expectedCube{1, 1, 1};
+
+    RuntimeValue::RuntimeVector retrieved = context->get("vector").as<RuntimeValue::RuntimeVector>();
+
+    ASSERT_EQ(retrieved.size(), 3);
+    ASSERT_EQ(retrieved[0].as_number(), 1);
+    ASSERT_EQ(retrieved[1].as_number(), 2);
+    ASSERT_EQ(retrieved[2].as_number(), 3);
+}
