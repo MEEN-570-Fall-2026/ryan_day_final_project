@@ -7,6 +7,7 @@
 #include "Mesher.hpp"
 #include "materials/IsotropicMaterial.hpp"
 #include "constraints/PointConstraint.hpp"
+#include "solutions/Solution.hpp"
 
 class Solver {
     public:
@@ -20,11 +21,13 @@ class Solver {
 
         void allign_constraints();
 
-        // virtual void solve() = 0;
+        virtual std::vector<std::unique_ptr<Solution>> solve() = 0;
 
     protected:
+        Mesher mesher;
         std::map<std::shared_ptr<Mesh>, std::optional<IsotropicMaterial>> meshMaterials;
         std::map<std::shared_ptr<Mesh>, std::vector<std::shared_ptr<PointConstraint>>> meshConstraints;
+        
 };
 
 #endif

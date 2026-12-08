@@ -22,6 +22,14 @@ file(GLOB_RECURSE CONSTRAINTS_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/constraints/*.hpp"
 )
 
+file(GLOB_RECURSE SOLUTIONS_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/solutions/*.cpp"
+)
+
+file(GLOB_RECURSE SOLUTIONS_HEADERS CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/solutions/*.hpp"
+)
+
 add_library(Solvers STATIC)
 target_sources(Solvers
     PRIVATE
@@ -31,6 +39,7 @@ target_sources(Solvers
         ${LOADS_SOURCES}
         ${CONSTRAINTS_SOURCES}
         ${MATERIALS_SOURCES}
+        ${SOLUTIONS_SOURCES}
     PUBLIC
         Solver.hpp
         SolverHelpers.hpp
@@ -38,6 +47,7 @@ target_sources(Solvers
         ${LOADS_HEADERS}
         ${CONSTRAINTS_HEADERS}
         ${MATERIALS_HEADERS}
+        ${SOLUTIONS_SOURCES}
         UnassignedMaterialException.hpp
         UnboundedPointException.hpp
         OverlappingConstraintException.hpp

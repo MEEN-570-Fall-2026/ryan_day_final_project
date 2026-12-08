@@ -48,6 +48,19 @@ std::shared_ptr<Point> Mesh::get_closest_node(Point point)
     return closestNode;
 }
 
+std::vector<Tetrahedron> Mesh::get_all_tets()
+{
+    std::vector<Tetrahedron> tets;
+    for (std::shared_ptr<TetrahedraCube> tetCube : tetCubes)
+    {
+        for (Tetrahedron tet : tetCube->get_tetrahedra())
+        {
+            tets.push_back(tet);
+        }
+    }
+    return tets;
+}
+
 void Mesh::set_tet_cube_counts()
 {
     set_object_bounds();

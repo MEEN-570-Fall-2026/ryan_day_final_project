@@ -19,6 +19,7 @@ class Mesh{
         int lookup_point_index(const std::shared_ptr<Point>& point) const;
 
         std::shared_ptr<Point> get_closest_node(Point point);
+        std::vector<Tetrahedron> get_all_tets();
 
     private:
         void set_tet_cube_counts();

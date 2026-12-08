@@ -14,7 +14,7 @@ class IsotropicMaterial {
 
         double get_poissons_ratio();
         double get_modulus_of_elasticity();
-        Eigen::Matrix<double, 6, 6> calculate_constitutive_matrix();
+        Eigen::Matrix<double, 6, 6> calculate_constitutive_matrix() const;
 
     private:
         std::optional<double> poissonsRatio = std::nullopt;

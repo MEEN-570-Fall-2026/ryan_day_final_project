@@ -3,7 +3,7 @@
 #include <memory>
 #include "UnassignedMaterialException.hpp"
 
-Solver::Solver(Mesher mesher)
+Solver::Solver(Mesher mesher) : mesher{mesher}
 {
     for (std::shared_ptr<Mesh> meshPtr : mesher.get_meshes()) {
         meshMaterials[meshPtr] = std::nullopt;
