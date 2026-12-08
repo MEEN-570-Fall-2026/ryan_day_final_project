@@ -13,6 +13,7 @@ class StructuralSolution : public Solution
         Eigen::VectorXd get_reaction_forces() const;
         Eigen::VectorXd get_displacements() const;
 
+
         RuntimeValue invoke(const std::string& method, const std::vector<RuntimeValue>& args);
 
     private:
@@ -20,6 +21,7 @@ class StructuralSolution : public Solution
         std::vector<Eigen::Matrix<double, 6, 1>> stresses;
         Eigen::VectorXd reactionForces;
         Eigen::VectorXd displacements;
+        double deformationScale = 1.0;
 };
 
 #endif

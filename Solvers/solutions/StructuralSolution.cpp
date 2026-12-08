@@ -29,7 +29,26 @@ Eigen::VectorXd StructuralSolution::get_displacements() const
     return displacements;
 }
 
-RuntimeValue StructuralSolution::invoke(const std::string &method, const std::vector<RuntimeValue> &args)
+void StructuralSolution::set_deformation_scale(double value)
 {
-    return RuntimeValue();
+    deformationScale = value;
+}
+
+double StructuralSolution::get_deformation_scale()
+{
+    return deformationScale;
+}
+
+RuntimeValue StructuralSolution::invoke(const std::string& method, const std::vector<RuntimeValue>& args)
+{
+    if (method == "set_deformation_scale" && args.size() == 1)
+    {
+        double value = args[0].as_number();
+        return RuntimeValue{value};
+    }
+    else if (method == "get_deformation_scale" && args.size() == 0)
+    {
+        return RuntimeValue{get_deformation_scale()};
+    }
+    throw std::runtime_error("Unknown method " + method + " with supplied arguments!");
 }
