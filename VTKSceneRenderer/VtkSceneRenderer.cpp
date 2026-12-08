@@ -67,6 +67,14 @@ void VtkSceneRenderer::add_objects(const std::vector<RuntimeValue> &args)
             auto retrieved = arg.as<RuntimeValue::SolutionPointer>();
             solutionObjects.push_back(retrieved);
         }
+        else if (arg.is<RuntimeValue::SolutionsPointers>())
+        {
+            auto retrieved = arg.as<RuntimeValue::SolutionsPointers>();
+            for (std::shared_ptr<Solution> solution : retrieved)
+            {
+                solutionObjects.push_back(solution);
+            }            
+        }
     }
 }
 

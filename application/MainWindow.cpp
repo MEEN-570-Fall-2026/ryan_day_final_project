@@ -105,6 +105,8 @@ void MainWindow::setup_menu_bar()
   connect(basicCubeSampleAction, &QAction::triggered, this, [this] {open_sample(QStringLiteral("BasicCubes.fecad"));});
   auto* simpleMeshingSampleAction = sampleCodeMenu->addAction("Basic Meshing");
   connect(simpleMeshingSampleAction, &QAction::triggered, this, [this] {open_sample(QStringLiteral("BasicMeshing.fecad"));});
+  auto* simpleFEASampleAction = sampleCodeMenu->addAction("Basic Structural FEA");
+  connect(simpleFEASampleAction, &QAction::triggered, this, [this] {open_sample(QStringLiteral("BasicStructuralFEA.fecad"));});
   auto* openAction = fileMenu->addAction("Open");
   connect(openAction, &QAction::triggered, this, &MainWindow::open_file);
   auto* newFileAction = fileMenu->addAction("New");

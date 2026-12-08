@@ -1,0 +1,52 @@
+beam = cube(10, 1, 2);
+mesh = Mesher.create_mesh(beam, 1, 0.25, 0.5);
+
+secretMaterial = Material();
+secretMaterial.set_poissons_ratio(0.25);
+secretMaterial.set_modulus_of_elasticity(200);
+
+StructuralSolver.assign_material_to_mesh(mesh, secretMaterial);
+
+StructuralSolver.add_constraint_to_mesh(
+    mesh,
+    StructuralPointConstraint(
+        Point(-5, -0.5, -1),
+        0,
+        0,
+        0
+    )
+);
+
+StructuralSolver.add_constraint_to_mesh(
+    mesh,
+    StructuralPointConstraint(
+        Point(-5, 0.5, -1),
+        0,
+        0,
+        null
+    )
+);
+
+StructuralSolver.add_constraint_to_mesh(
+    mesh,
+    StructuralPointConstraint(
+        Point(5, 0.5, -1),
+        0,
+        null,
+        null
+    )
+);
+
+StructuralSolver.add_load_to_mesh(
+    mesh,
+    PointLoad(
+        Point(0, 0, 1),
+        0,
+        0,
+        -1000
+    )
+);
+
+solutions = StructuralSolver.solve();
+
+Viewer.add_objects(solutions)
