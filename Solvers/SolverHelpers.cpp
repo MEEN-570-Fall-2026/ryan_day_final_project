@@ -339,15 +339,34 @@ Eigen::VectorXd SolverHelpers::solve_for_free_displacements(Eigen::SparseMatrix<
     return freeDisplacements;
 }
 
-Eigen::VectorXd SolverHelpers::create_full_displacement_vector(Eigen::SparseMatrix<double>& globalStiffnessMatrix, std::vector<int>& freeDofs, Eigen::VectorXd& freeDisplacements, std::map<int, double>& prescribedDofs)
+Eigen::VectorXd SolverHelpers::create_full_displacement_vector(Eigen::SparseMatrix<double>& globalStiffnessMatrix, std::vector<int>& freeDofs, Eigen::VectorXd& freeDisplacements, std::map<int, double>& constrainedDofs)
 {
+    auto totalDofs = globalStiffnessMatrix.rows();
+    if (freeDofs.size() != freeDisplacements.size())
+    {
+        throw std::invalid_argument("Free Degrees of Freedom and Free Displacement Vector are not the same size!");
+    }
+    if (freeDofs.size() + constrainedDofs.size() != totalDofs) {
+        throw std::invalid_argument("Free and Constrained Degrees of Freedom to not sum to total number of Degrees of Freedom");
+    }
     Eigen::VectorXd displacements = Eigen::VectorXd::Zero(globalStiffnessMatrix.rows());
-    for (const auto& [dof, value] : prescribedDofs) {
+    for (const auto& [dof, value] : constrainedDofs) {
+        if (dof >= totalDofs || dof < 0)
+        {
+            throw std::out_of_range("Cosntrained Degree of Freedom out of stiffness Matrix");
+        }
         displacements[dof] = value;
     }
     for (std::size_t i = 0; i < freeDofs.size(); ++i) {
-        displacements[freeDofs[i]] =
-            freeDisplacements[static_cast<Eigen::Index>(i)];
+        if (freeDofs[i] >= totalDofs || freeDofs[i] < 0)
+        {
+            throw std::out_of_range("Free Degree of Freedom out of stiffness Matrix");
+        }
+        if (displacements[freeDofs[i]] != 0)
+        {
+            throw std::invalid_argument("Overlapping Constrained and Free Degrees of Freedom");
+        }
+        displacements[freeDofs[i]] = freeDisplacements[static_cast<Eigen::Index>(i)];
     }
     return displacements;
 }
