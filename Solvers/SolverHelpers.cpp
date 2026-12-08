@@ -50,6 +50,18 @@ bool SolverHelpers::check_tet_encapsulates_point(Tetrahedron& tet, Point& point)
     return true;
 }
 
+bool SolverHelpers::check_mesh_encapsulates_point(Mesh& mesh, Point& point)
+{
+    for (Tetrahedron tet : mesh.get_all_tets())
+    {
+        if (check_tet_encapsulates_point(tet, point))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 Tetrahedron SolverHelpers::get_tetrahedron_encapsulating_point(Mesh& mesh, Point& point)
 {
     std::vector<std::shared_ptr<TetrahedraCube>> tetCubes = mesh.get_tetrahedra_cubes();
@@ -259,7 +271,7 @@ Eigen::SparseMatrix<double> SolverHelpers::create_free_stiffness_matrix(const Ei
     for (int i = 0; i < freeDofsList.size(); i++)
     {
         int dof = freeDofsList[i];
-        if (dof > globalStiffnessMatrix.cols() || dof < 0)
+        if (dof >= globalStiffnessMatrix.cols() || dof < 0)
         {
             throw std::out_of_range("Degree of freedom outside of stiffness matrix!");
         }
@@ -323,9 +335,15 @@ Eigen::VectorXd SolverHelpers::create_reduced_force_vector(Eigen::SparseMatrix<d
 
 Eigen::VectorXd SolverHelpers::solve_for_free_displacements(Eigen::SparseMatrix<double> freeStiffnessMatrix, Eigen::VectorXd reducedForce)
 {
+    if (freeStiffnessMatrix.rows() != freeStiffnessMatrix.cols()) {
+        throw std::invalid_argument("Free stiffness matrix must be square");
+    }
     if (freeStiffnessMatrix.cols() != reducedForce.size())
     {
         throw std::invalid_argument("Number of columns in Free Stiffness Matrix and Reduced Force Vector do not match!");
+    }
+    if (freeStiffnessMatrix.rows() == 0) {
+        return Eigen::VectorXd(0);
     }
     Eigen::SimplicialLDLT<Eigen::SparseMatrix<double>> solver;
     solver.compute(freeStiffnessMatrix);
@@ -333,6 +351,12 @@ Eigen::VectorXd SolverHelpers::solve_for_free_displacements(Eigen::SparseMatrix<
         throw std::runtime_error("Failed to factorize Free Stiffness Matrix");
     }
     Eigen::VectorXd freeDisplacements = solver.solve(reducedForce);
+    const auto& pivots = solver.vectorD();
+    const double scale = pivots.cwiseAbs().maxCoeff();
+    const double pivotTolerance = std::numeric_limits<double>::epsilon() * scale * pivots.size();
+    if (!pivots.allFinite() || pivots.minCoeff() <= pivotTolerance) {
+        throw std::runtime_error("Free stiffness matrix is singular or not positive definite");
+    }
     if (solver.info() != Eigen::Success || !freeDisplacements.allFinite()) {
         throw std::runtime_error("Failed to solve for free displacements");
     }

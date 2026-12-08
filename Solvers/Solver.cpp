@@ -1,7 +1,8 @@
 #include "Solver.hpp"
-
+#include "SolverHelpers.hpp"
 #include <memory>
 #include "UnassignedMaterialException.hpp"
+#include "UnboundedPointException.hpp"
 
 Solver::Solver(Mesher mesher) : mesher{mesher}
 {
@@ -43,6 +44,10 @@ void Solver::allign_constraints()
         for (int i = 0; i < constraints.size(); i++)
         {
             std::shared_ptr<Point> constraintLocation = constraints[i]->get_constraint_location();
+            if (!SolverHelpers::check_mesh_encapsulates_point(*mesh, *constraintLocation))
+            {
+                throw::UnboundedPointException("Constraint lies outside of mesh!");
+            }
             std::shared_ptr<Point> newLocation = mesh->get_closest_node(*constraintLocation);
             constraints[i]->update_location(newLocation);
         }

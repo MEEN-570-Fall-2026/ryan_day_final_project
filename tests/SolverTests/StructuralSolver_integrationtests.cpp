@@ -9,6 +9,7 @@
 #include "loads/PointLoad.hpp"
 #include <array>
 #include <algorithm>
+#include "UnboundedPointException.hpp"
 
 namespace
 {
@@ -290,4 +291,61 @@ TEST(StructuralSolver, GivenLoadedSupportedMesh_WhenSolving_ExpectReactionsToBal
     EXPECT_NEAR(totalReaction.x() + 100.0, 0.0, 1e-6);
     EXPECT_NEAR(totalReaction.y() + 100.0, 0.0, 1e-6);
     EXPECT_NEAR(totalReaction.z() + 100.0, 0.0, 1e-6);
+}
+
+TEST(StructuralSolver, GivenUnderconstrainedMesh_WhenSolving_ExpectSolverFailure)
+{
+    Cube cube{1.0, 1.0, 1.0};
+    Mesher mesher;
+    auto mesh = mesher.create_mesh(cube, 1.0, 1.0, 1.0);
+    StructuralSolver solver{mesher};
+
+    IsotropicMaterial material;
+    material.set_poissons_ratio(0.25);
+    material.set_modulus_of_elasticity(200.0);
+    solver.assign_material_to_mesh(mesh, material);
+
+    solver.add_constraint_to_mesh(
+        mesh,
+        StructuralPointConstraint{Point(-0.5, -0.5, -0.5), 0.0, 0.0, 0.0}
+    );
+
+    PointLoad load{Point(0.5, -0.5, -0.5), 1.0, 0.0, 0.0};
+    solver.add_load_to_mesh(mesh, load);
+
+    EXPECT_THROW(solver.solve(), std::runtime_error);
+}
+
+TEST(StructuralSolver, GivenLoadOutsideMesh_WhenSolving_ExpectUnboundedPointException)
+{
+    Cube cube{1.0, 1.0, 1.0};
+    Mesher mesher;
+    auto mesh = mesher.create_mesh(cube, 1.0, 1.0, 1.0);
+    StructuralSolver solver{mesher};
+
+    configure_material_and_supports(solver, mesh);
+
+    PointLoad load{Point(10.0, 10.0, 10.0), 1.0, 0.0, 0.0};
+    solver.add_load_to_mesh(mesh, load);
+
+    EXPECT_THROW(solver.solve(), UnboundedPointException);
+}
+
+TEST(StructuralSolver, GivenConstraintOutsideMesh_WhenSolving_ExpectUnboundedPointException)
+{
+    Cube cube{1.0, 1.0, 1.0};
+    Mesher mesher;
+    auto mesh = mesher.create_mesh(cube, 1.0, 1.0, 1.0);
+    StructuralSolver solver{mesher};
+
+    configure_material_and_supports(solver, mesh);
+
+    solver.add_constraint_to_mesh(
+        mesh,
+        StructuralPointConstraint{
+            Point(10.0, 10.0, 10.0), 0.0, 0.0, 0.0
+        }
+    );
+
+    EXPECT_THROW(solver.solve(), UnboundedPointException);
 }

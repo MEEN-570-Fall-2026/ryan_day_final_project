@@ -79,7 +79,7 @@ TEST(FreeDisplacements, GivenNoFreeDofs_WhenSolving_ExpectEmptyDisplacementVecto
     Eigen::SparseMatrix<double> freeStiffnessMatrix(0, 0);
     Eigen::VectorXd reducedForce(0);
 
-    Eigen::VectorXd actual =SolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForce);
+    Eigen::VectorXd actual = SolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForce);
 
     EXPECT_EQ(actual.size(), 0);
 }
