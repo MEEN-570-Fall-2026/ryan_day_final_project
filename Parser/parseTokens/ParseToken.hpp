@@ -5,6 +5,7 @@
 
 class ParseToken {
     public:
+        ParseToken() = default;
         ParseToken(std::string tokenText);
         virtual ~ParseToken() = default;
         std::string getTokenText();
@@ -17,7 +18,8 @@ class ParseToken {
             Argument,
             Variable,
             MemberMethod,
-            Start
+            Start,
+            Vector
         };
 
         virtual TokenType get_type() const = 0;

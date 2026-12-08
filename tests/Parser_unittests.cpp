@@ -9,6 +9,7 @@
 #include "parseTokens/ParseToken.hpp"
 #include "parseTokens/StartToken.hpp"
 #include "parseTokens/VariableToken.hpp"
+#include "parseTokens/VectorToken.hpp"
 #include "ParseTree.hpp"
 #include <format>
 
@@ -450,7 +451,7 @@ TEST(Parser, GivenAnEmptyVectorInitialization_WhenParsingText_ExpectVectorInitia
     ParseToken* headToken = new StartToken{"StatementStart"};
     ParseNode* headNode = new ParseNode(headToken, nullptr);
     ParseTree expectedParseTree1{headNode};
-    headNode->add_child(new VariableToken{"number"});
+    headNode->add_child(new VariableToken{"vector"});
     ParseNode* variableNode = headNode->get_children().back().get();
     variableNode->add_child(new VectorToken());
 

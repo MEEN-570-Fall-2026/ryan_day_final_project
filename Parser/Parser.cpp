@@ -5,6 +5,7 @@
 #include "parseTokens/ParseToken.hpp"
 #include "parseTokens/StartToken.hpp"
 #include "parseTokens/VariableToken.hpp"
+#include "parseTokens/VectorToken.hpp"
 #include <ranges>
 #include <string_view>
 #include <cctype>
@@ -178,3 +179,27 @@ void Parser::parse_on_end_of_statement(ParseNode *parentNode, std::istream &inpu
     }
     parentNode->add_child(new ArgumentToken(tokenText.str()));
 }
+
+void Parser::parse_on_open_square_bracket(ParseNode* parentNode, std::istream& inputStream, std::ostringstream& tokenText)
+{
+    if (!tokenText.str().empty())
+    {
+        parentNode->add_child(new ArgumentToken(tokenText.str()));
+        tokenText.str("");
+        tokenText.clear();
+    }
+    parentNode->add_child(new VectorToken());
+    ParseNode* vectorNode = parentNode->get_children().back().get();
+    parse_statement(vectorNode, inputStream);
+}
+
+void Parser::parse_on_close_square_bracket(ParseNode* parentNode, std::istream& inputStream, std::ostringstream& tokenText)
+{
+    if (!tokenText.str().empty())
+    {
+        parentNode->add_child(new ArgumentToken(tokenText.str()));
+        tokenText.str("");
+        tokenText.clear();
+    }
+}
+
