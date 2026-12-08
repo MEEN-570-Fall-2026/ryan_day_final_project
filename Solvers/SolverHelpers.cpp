@@ -251,10 +251,21 @@ std::vector<int> SolverHelpers::create_free_dofs_list(int totalDofs, std::map<in
 
 Eigen::SparseMatrix<double> SolverHelpers::create_free_stiffness_matrix(Eigen::SparseMatrix<double> globalStiffnessMatrix, std::vector<int> freeDofsList)
 {
+    if (globalStiffnessMatrix.rows() != globalStiffnessMatrix.cols()) {
+        throw std::invalid_argument("Global stiffness matrix must be square");
+    }
     std::vector<int> freeGlobalValues(static_cast<int>(globalStiffnessMatrix.rows()), -1);
     for (int i = 0; i < freeDofsList.size(); i++)
     {
         int dof = freeDofsList[i];
+        if (dof > freeDofsList.size() || dof < 1)
+        {
+            throw std::out_of_range("Degree of freedom out side of stiffness matrix!");
+        }
+        if (freeGlobalValues[dof] != -1)
+        {
+            throw std::invalid_argument("Duplicate degree of freedom!");
+        }
         freeGlobalValues[dof] = i;
     }
     std::vector<Eigen::Triplet<double>> entries;
