@@ -9,6 +9,7 @@
 #include <vtkPointData.h>
 #include <cmath>
 #include <stdexcept>
+#include <vtkCellData.h>
 
 VtkSceneRenderer::VtkSceneRenderer()
 {
@@ -128,26 +129,24 @@ vtkSmartPointer<vtkUnstructuredGrid> VtkSceneRenderer::convert_mesh(const Mesh& 
 }
 
 vtkSmartPointer<vtkUnstructuredGrid> VtkSceneRenderer::renderSolution(const StructuralSolution& solution) const
+{   
+    switch (solution.get_display_type()){
+        default:
+            return render_displacement_magnitude(solution);
+        case StructuralSolution::SolutionDisplayType::STRESS_XX:
+            return render_stress_xx(solution);
+    };
+}
+
+vtkSmartPointer<vtkUnstructuredGrid> VtkSceneRenderer::render_displacement_magnitude(const StructuralSolution& solution) const
 {
     std::shared_ptr<Mesh> mesh = solution.get_mesh();
     double deformationScale = solution.get_deformation_scale();
     const auto& nodes = mesh->get_point_cloud();
-    const Eigen::VectorXd displacements = solution.get_displacements();
-
-    const Eigen::Index expectedSize =
-        static_cast<Eigen::Index>(nodes.size() * 3);
-
-    if (displacements.size() != expectedSize) {
-        throw std::invalid_argument(
-            "Displacement vector size does not match mesh node count");
-    }
-
-    auto grid = convert_mesh(*mesh);
-
     vtkNew<vtkPoints> deformedPoints;
-    deformedPoints->SetNumberOfPoints(
-        static_cast<vtkIdType>(nodes.size()));
-
+    deformedPoints->SetNumberOfPoints(static_cast<vtkIdType>(nodes.size()));
+    auto grid = convert_mesh(*mesh);
+    const Eigen::VectorXd displacements = solution.get_displacements();
     vtkNew<vtkDoubleArray> displacementMagnitude;
     displacementMagnitude->SetName("Displacement Magnitude");
     displacementMagnitude->SetNumberOfComponents(1);
@@ -171,8 +170,56 @@ vtkSmartPointer<vtkUnstructuredGrid> VtkSceneRenderer::renderSolution(const Stru
             static_cast<vtkIdType>(i),
             std::sqrt(ux * ux + uy * uy + uz * uz));
     }
-
     grid->SetPoints(deformedPoints);
     grid->GetPointData()->SetScalars(displacementMagnitude);
+    return grid;
+}
+
+vtkSmartPointer<vtkUnstructuredGrid> VtkSceneRenderer::render_stress_xx(const StructuralSolution &solution) const
+{
+    const auto mesh = solution.get_mesh();
+    const auto& nodes = mesh->get_point_cloud();
+    const double deformationScale = solution.get_deformation_scale();
+    const Eigen::VectorXd displacements = solution.get_displacements();
+    const auto stresses = solution.get_stresses();
+
+    auto grid = convert_mesh(*mesh);
+
+    if (stresses.size() != static_cast<std::size_t>(grid->GetNumberOfCells()))
+    {
+        throw std::runtime_error(
+            "The number of stress vectors must match the number of mesh cells.");
+    }
+    vtkNew<vtkPoints> deformedPoints;
+    deformedPoints->SetNumberOfPoints(static_cast<vtkIdType>(nodes.size()));
+
+    for (std::size_t i = 0; i < nodes.size(); ++i)
+    {
+        const Eigen::Index dof = static_cast<Eigen::Index>(3 * i);
+        const double ux = displacements[dof];
+        const double uy = displacements[dof + 1];
+        const double uz = displacements[dof + 2];
+
+        deformedPoints->SetPoint(
+            static_cast<vtkIdType>(i),
+            nodes[i]->x() + deformationScale * ux,
+            nodes[i]->y() + deformationScale * uy,
+            nodes[i]->z() + deformationScale * uz);
+    }
+
+    grid->SetPoints(deformedPoints);
+
+    vtkNew<vtkDoubleArray> stressXX;
+    stressXX->SetName("StressXX");
+    stressXX->SetNumberOfComponents(1);
+    stressXX->SetNumberOfTuples(grid->GetNumberOfCells());
+
+    for (vtkIdType cellId = 0; cellId < grid->GetNumberOfCells(); ++cellId)
+    {
+        stressXX->SetValue(
+            cellId,
+            stresses[static_cast<std::size_t>(cellId)](0));
+    }
+    grid->GetCellData()->SetScalars(stressXX);
     return grid;
 }

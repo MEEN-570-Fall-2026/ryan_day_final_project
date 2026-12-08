@@ -39,6 +39,26 @@ double StructuralSolution::get_deformation_scale() const
     return deformationScale;
 }
 
+StructuralSolution::SolutionDisplayType StructuralSolution::get_display_type() const
+{
+    return currentResultDisplay;
+}
+
+void StructuralSolution::display_stress_xx()
+{
+    currentResultDisplay = SolutionDisplayType::STRESS_XX;
+}
+
+void StructuralSolution::display_stress_yy()
+{
+    currentResultDisplay = SolutionDisplayType::STRESS_YY;
+}
+
+void StructuralSolution::display_stress_zz()
+{
+    currentResultDisplay = SolutionDisplayType::STRESS_ZZ;
+}
+
 RuntimeValue StructuralSolution::invoke(const std::string& method, const std::vector<RuntimeValue>& args)
 {
     if (method == "set_deformation_scale" && args.size() == 1)
@@ -50,6 +70,21 @@ RuntimeValue StructuralSolution::invoke(const std::string& method, const std::ve
     else if (method == "get_deformation_scale" && args.size() == 0)
     {
         return RuntimeValue{get_deformation_scale()};
+    }
+    else if (method == "display_stress_xx" && args.size() == 0)
+    {
+        display_stress_xx();
+        return RuntimeValue{};
+    }
+    else if (method == "display_stress_yy" && args.size() == 0)
+    {
+        display_stress_yy();
+        return RuntimeValue{};
+    }
+    else if (method == "display_stress_zz" && args.size() == 0)
+    {
+        display_stress_zz();
+        return RuntimeValue{};
     }
     throw std::runtime_error("Unknown method " + method + " with supplied arguments!");
 }

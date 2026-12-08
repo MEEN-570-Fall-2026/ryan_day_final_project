@@ -31,6 +31,9 @@ private:
     vtkSmartPointer<vtkUnstructuredGrid> convert_mesh(const Mesh& mesh) const;
     vtkSmartPointer<vtkUnstructuredGrid> renderSolution(const StructuralSolution& solution) const;
 
+    vtkSmartPointer<vtkUnstructuredGrid> render_displacement_magnitude(const StructuralSolution& solution) const;
+    vtkSmartPointer<vtkUnstructuredGrid> render_stress_xx(const StructuralSolution& solution) const;
+
 };
 
 #endif
