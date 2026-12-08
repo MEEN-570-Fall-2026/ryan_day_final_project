@@ -10,6 +10,7 @@
 #include <array>
 #include <algorithm>
 #include "UnboundedPointException.hpp"
+#include <cmath>
 
 namespace
 {
@@ -41,6 +42,85 @@ namespace
                 Point(-0.5, 0.5, 0.5), 0.0, std::nullopt, std::nullopt
             }
         );
+    }
+
+    double solve_cantilever_and_get_tip_displacement(
+        double elementSizeY,
+        double elementSizeZ)
+    {
+        constexpr double beamLength = 10.0;
+        constexpr double beamHeight = 1.0;
+        constexpr double beamWidth = 1.0;
+        constexpr double youngsModulus = 200.0;
+        constexpr double poissonsRatio = 0.25;
+        constexpr double totalLoad = 1e-3;
+        constexpr double tolerance = 1e-12;
+
+        Cube beam{beamLength, beamHeight, beamWidth};
+        Mesher mesher;
+        auto mesh = mesher.create_mesh(beam, 1.0, elementSizeY, elementSizeZ);
+        StructuralSolver solver{mesher};
+
+        IsotropicMaterial material;
+        material.set_modulus_of_elasticity(youngsModulus);
+        material.set_poissons_ratio(poissonsRatio);
+        solver.assign_material_to_mesh(mesh, material);
+
+        const double fixedFaceX = -beamLength / 2.0;
+        const double loadedFaceX = beamLength / 2.0;
+        std::vector<std::shared_ptr<Point>> loadedFaceNodes;
+
+        for (const auto& node : mesh->get_point_cloud())
+        {
+            if (std::abs(node->x() - fixedFaceX) < tolerance)
+            {
+                solver.add_constraint_to_mesh(
+                    mesh,
+                    StructuralPointConstraint{*node, 0.0, 0.0, 0.0}
+                );
+            }
+
+            if (std::abs(node->x() - loadedFaceX) < tolerance)
+            {
+                loadedFaceNodes.push_back(node);
+            }
+        }
+
+        if (loadedFaceNodes.empty()) {
+            throw std::runtime_error("No nodes found on the cantilever's loaded face");
+        }
+
+        const double loadPerNode =
+            totalLoad / static_cast<double>(loadedFaceNodes.size());
+
+        for (const auto& node : loadedFaceNodes)
+        {
+            PointLoad load{*node, 0.0, -loadPerNode, 0.0};
+            solver.add_load_to_mesh(mesh, load);
+        }
+
+        auto solutions = solver.solve();
+        if (solutions.size() != 1) {
+            throw std::runtime_error("Expected one cantilever solution");
+        }
+
+        const auto* solution =
+            dynamic_cast<const StructuralSolution*>(solutions[0].get());
+        if (solution == nullptr) {
+            throw std::runtime_error("Solution is not a StructuralSolution");
+        }
+
+        const Eigen::VectorXd displacements = solution->get_displacements();
+
+        double averageTipDisplacementY = 0.0;
+        for (const auto& node : loadedFaceNodes)
+        {
+            const int nodeIndex = mesh->lookup_point_index(node);
+            averageTipDisplacementY += displacements[3 * nodeIndex + 1];
+        }
+
+        return averageTipDisplacementY /
+            static_cast<double>(loadedFaceNodes.size());
     }
 }
 
@@ -348,4 +428,213 @@ TEST(StructuralSolver, GivenConstraintOutsideMesh_WhenSolving_ExpectUnboundedPoi
     );
 
     EXPECT_THROW(solver.solve(), UnboundedPointException);
+}
+
+TEST(StructuralSolver, GivenAffineBoundaryDisplacements_WhenSolving_ExpectExactPatchSolution)
+{
+    Cube cube{1.0, 1.0, 1.0};
+    Mesher mesher;
+    auto mesh = mesher.create_mesh(cube, 0.5, 0.5, 0.5);
+    StructuralSolver solver{mesher};
+
+    IsotropicMaterial material;
+    material.set_poissons_ratio(0.25);
+    material.set_modulus_of_elasticity(200.0);
+    solver.assign_material_to_mesh(mesh, material);
+
+    const auto& nodes = mesh->get_point_cloud();
+    constexpr double boundaryTolerance = 1e-12;
+    constexpr double axialStrain = 0.001;
+    constexpr double xTranslation = 0.01;
+
+    std::shared_ptr<Point> centerNode;
+
+    for (const auto& node : nodes)
+    {
+        const double x = node->x();
+        const double y = node->y();
+        const double z = node->z();
+
+        const bool isBoundaryNode =
+            std::abs(std::abs(x) - 0.5) < boundaryTolerance ||
+            std::abs(std::abs(y) - 0.5) < boundaryTolerance ||
+            std::abs(std::abs(z) - 0.5) < boundaryTolerance;
+
+        if (isBoundaryNode)
+        {
+            solver.add_constraint_to_mesh(
+                mesh,
+                StructuralPointConstraint{
+                    Point(x, y, z),
+                    axialStrain * x + xTranslation,
+                    0.0,
+                    0.0
+                }
+            );
+        }
+        else
+        {
+            centerNode = node;
+        }
+    }
+
+    ASSERT_NE(centerNode, nullptr);
+
+    const int centerNodeIndex = mesh->lookup_point_index(centerNode);
+
+    auto solutions = solver.solve();
+
+    ASSERT_EQ(solutions.size(), 1u);
+    const auto* structuralSolution =
+        dynamic_cast<const StructuralSolution*>(solutions[0].get());
+    ASSERT_NE(structuralSolution, nullptr);
+
+    const Eigen::VectorXd displacements =
+        structuralSolution->get_displacements();
+    const auto strains = structuralSolution->get_strains();
+    const auto stresses = structuralSolution->get_stresses();
+
+    ASSERT_EQ(displacements.size(),
+              static_cast<Eigen::Index>(nodes.size() * 3));
+    ASSERT_EQ(strains.size(), mesh->get_all_tets().size());
+    ASSERT_EQ(stresses.size(), mesh->get_all_tets().size());
+
+    EXPECT_TRUE(displacements.allFinite());
+
+    EXPECT_NEAR(displacements[3 * centerNodeIndex],     xTranslation, 1e-8);
+    EXPECT_NEAR(displacements[3 * centerNodeIndex + 1], 0.0,          1e-8);
+    EXPECT_NEAR(displacements[3 * centerNodeIndex + 2], 0.0,          1e-8);
+
+    Eigen::Matrix<double, 6, 1> expectedStrain;
+    expectedStrain << axialStrain, 0.0, 0.0, 0.0, 0.0, 0.0;
+
+    Eigen::Matrix<double, 6, 1> expectedStress;
+    expectedStress << 0.24, 0.08, 0.08, 0.0, 0.0, 0.0;
+
+    for (std::size_t i = 0; i < strains.size(); ++i)
+    {
+        EXPECT_TRUE(strains[i].isApprox(expectedStrain, 1e-8));
+        EXPECT_TRUE(stresses[i].isApprox(expectedStress, 1e-8));
+    }
+}
+
+TEST(StructuralSolver, GivenCantileverBeamWithEndLoad_WhenSolving_ExpectApproximateTipDeflection)
+{
+    constexpr double beamLength = 10.0;
+    constexpr double beamHeight = 1.0; // Dimension in the load direction (y)
+    constexpr double beamWidth = 1.0;  // Dimension in z
+    constexpr double youngsModulus = 200.0;
+    constexpr double poissonsRatio = 0.25;
+    constexpr double totalLoad = 1e-3;
+    constexpr double boundaryTolerance = 1e-12;
+
+    Cube beam{beamLength, beamHeight, beamWidth};
+    Mesher mesher;
+
+    // 10 elements along the beam and 4 across each cross-section dimension.
+    auto mesh = mesher.create_mesh(beam, 0.3, 0.25, 0.25);
+    StructuralSolver solver{mesher};
+
+    IsotropicMaterial material;
+    material.set_modulus_of_elasticity(youngsModulus);
+    material.set_poissons_ratio(poissonsRatio);
+    solver.assign_material_to_mesh(mesh, material);
+
+    const double fixedFaceX = -beamLength / 2.0;
+    const double loadedFaceX = beamLength / 2.0;
+    const auto& nodes = mesh->get_point_cloud();
+
+    std::vector<std::shared_ptr<Point>> loadedFaceNodes;
+
+    for (const auto& node : nodes)
+    {
+        if (std::abs(node->x() - fixedFaceX) < boundaryTolerance)
+        {
+            solver.add_constraint_to_mesh(
+                mesh,
+                StructuralPointConstraint{*node, 0.0, 0.0, 0.0}
+            );
+        }
+
+        if (std::abs(node->x() - loadedFaceX) < boundaryTolerance)
+        {
+            loadedFaceNodes.push_back(node);
+        }
+    }
+
+    ASSERT_FALSE(loadedFaceNodes.empty());
+
+    const double loadPerNode =
+        totalLoad / static_cast<double>(loadedFaceNodes.size());
+
+    for (const auto& node : loadedFaceNodes)
+    {
+        PointLoad load{*node, 0.0, -loadPerNode, 0.0};
+        solver.add_load_to_mesh(mesh, load);
+    }
+
+    auto solutions = solver.solve();
+
+    ASSERT_EQ(solutions.size(), 1u);
+    const auto* structuralSolution =
+        dynamic_cast<const StructuralSolution*>(solutions[0].get());
+    ASSERT_NE(structuralSolution, nullptr);
+
+    const Eigen::VectorXd displacements =
+        structuralSolution->get_displacements();
+
+    ASSERT_EQ(displacements.size(),
+              static_cast<Eigen::Index>(nodes.size() * 3));
+    ASSERT_TRUE(displacements.allFinite());
+
+    double averageTipDisplacementY = 0.0;
+    for (const auto& node : loadedFaceNodes)
+    {
+        const int nodeIndex = mesh->lookup_point_index(node);
+        averageTipDisplacementY += displacements[3 * nodeIndex + 1];
+    }
+    averageTipDisplacementY /= static_cast<double>(loadedFaceNodes.size());
+
+    const double secondMomentOfArea =
+        beamWidth * std::pow(beamHeight, 3) / 12.0;
+    const double analyticalTipDeflection =
+        totalLoad * std::pow(beamLength, 3) /
+        (3.0 * youngsModulus * secondMomentOfArea);
+
+    EXPECT_LT(averageTipDisplacementY, 0.0);
+    EXPECT_NEAR(
+        averageTipDisplacementY,
+        -analyticalTipDeflection,
+        0.30 * analyticalTipDeflection
+    );
+}
+
+TEST(StructuralSolver, GivenCantileverBeam_WhenRefiningMesh_ExpectTipDeflectionErrorToDecrease)
+{
+    constexpr double beamLength = 10.0;
+    constexpr double beamHeight = 1.0;
+    constexpr double beamWidth = 1.0;
+    constexpr double youngsModulus = 200.0;
+    constexpr double totalLoad = 1e-3;
+
+    const double secondMomentOfArea =
+        beamWidth * std::pow(beamHeight, 3) / 12.0;
+    const double analyticalTipDeflection =
+        -totalLoad * std::pow(beamLength, 3) /
+        (3.0 * youngsModulus * secondMomentOfArea);
+
+    const double coarseTipDisplacement =
+        solve_cantilever_and_get_tip_displacement(0.5, 0.5);
+    const double fineTipDisplacement =
+        solve_cantilever_and_get_tip_displacement(0.25, 0.25);
+
+    const double coarseError =
+        std::abs(coarseTipDisplacement - analyticalTipDeflection);
+    const double fineError =
+        std::abs(fineTipDisplacement - analyticalTipDeflection);
+
+    EXPECT_LT(fineError, coarseError)
+        << "Coarse tip displacement: " << coarseTipDisplacement
+        << ", fine tip displacement: " << fineTipDisplacement
+        << ", analytical estimate: " << analyticalTipDeflection;
 }
