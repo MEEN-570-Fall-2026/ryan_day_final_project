@@ -7,7 +7,41 @@
 #include "solutions/StructuralSolution.hpp"
 #include "constraints/structural/StructuralPointConstraint.hpp"
 #include "loads/PointLoad.hpp"
+#include <array>
+#include <algorithm>
 
+namespace
+{
+    void configure_material_and_supports(
+        StructuralSolver& solver,
+        const std::shared_ptr<Mesh>& mesh,
+        double firstNodeXDisplacement = 0.0)
+    {
+        IsotropicMaterial material;
+        material.set_poissons_ratio(0.25);
+        material.set_modulus_of_elasticity(200.0);
+        solver.assign_material_to_mesh(mesh, material);
+
+        solver.add_constraint_to_mesh(
+            mesh,
+            StructuralPointConstraint{
+                Point(-0.5, -0.5, -0.5), firstNodeXDisplacement, 0.0, 0.0
+            }
+        );
+        solver.add_constraint_to_mesh(
+            mesh,
+            StructuralPointConstraint{
+                Point(-0.5, -0.5, 0.5), 0.0, 0.0, std::nullopt
+            }
+        );
+        solver.add_constraint_to_mesh(
+            mesh,
+            StructuralPointConstraint{
+                Point(-0.5, 0.5, 0.5), 0.0, std::nullopt, std::nullopt
+            }
+        );
+    }
+}
 
 TEST(StructuralSolver, GivenConfiguredMesh_WhenSolving_ReturnsStructuralSolution)
 {
@@ -17,27 +51,7 @@ TEST(StructuralSolver, GivenConfiguredMesh_WhenSolving_ReturnsStructuralSolution
     auto mesh = mesher.create_mesh(cube, 1.0, 1.0, 1.0);
     StructuralSolver solver{mesher};
 
-    IsotropicMaterial material;
-    material.set_poissons_ratio(0.25);
-    material.set_modulus_of_elasticity(200);
-    solver.assign_material_to_mesh(mesh, material);
-    
-    solver.add_constraint_to_mesh(
-        mesh,
-        StructuralPointConstraint{Point(-0.5, -0.5, -0.5), 0, 0, 0}
-    );
-    solver.add_constraint_to_mesh(
-        mesh,
-        StructuralPointConstraint{Point(-0.5, -0.5, 0.5), 0, 0, std::nullopt}
-    );
-    solver.add_constraint_to_mesh(
-        mesh,
-        StructuralPointConstraint{Point(-0.5, 0.5, 0.5), 0, std::nullopt, std::nullopt}
-    );
-    solver.add_load_to_mesh(
-        mesh,
-        PointLoad{Point(-0.5, 0, -0.5), 100, 100, 100}
-    );
+    configure_material_and_supports(solver, mesh);
 
     std::vector<std::unique_ptr<Solution>> solutions = solver.solve();
 
@@ -51,4 +65,229 @@ TEST(StructuralSolver, GivenConfiguredMesh_WhenSolving_ReturnsStructuralSolution
 
     EXPECT_EQ(displacements.size(), mesh->get_point_cloud().size() * 3);
     EXPECT_TRUE(displacements.allFinite());
+}
+
+TEST(StructuralSolver, GivenLoadedAndSupportedMesh_WhenSolving_ExpectNonzeroResponseAndReactions)
+{
+    Cube cube{1.0, 1.0, 1.0};
+    Mesher mesher;
+    auto mesh = mesher.create_mesh(cube, 1.0, 1.0, 1.0);
+    StructuralSolver solver{mesher};
+
+    configure_material_and_supports(solver, mesh);
+
+    PointLoad load{Point(-0.5, 0.0, -0.5), 100.0, 100.0, 100.0};
+    solver.add_load_to_mesh(mesh, load);
+
+    auto solutions = solver.solve();
+
+    ASSERT_EQ(solutions.size(), 1u);
+    const auto* structuralSolution =
+        dynamic_cast<const StructuralSolution*>(solutions[0].get());
+    ASSERT_NE(structuralSolution, nullptr);
+
+    const Eigen::VectorXd displacements = structuralSolution->get_displacements();
+    const Eigen::VectorXd reactions = structuralSolution->get_reaction_forces();
+
+    ASSERT_EQ(displacements.size(), 24);
+    ASSERT_EQ(reactions.size(), 24);
+    EXPECT_TRUE(displacements.allFinite());
+    EXPECT_TRUE(reactions.allFinite());
+    EXPECT_GT(displacements.norm(), 0.0);
+    EXPECT_GT(reactions.norm(), 0.0);
+
+    for (int dof : std::array<int, 6>{0, 1, 2, 12, 13, 18}) {
+        EXPECT_NEAR(displacements[dof], 0.0, 1e-12);
+    }
+}
+
+TEST(StructuralSolver, GivenSupportedMeshWithNoLoads_WhenSolving_ExpectZeroResponse)
+{
+    Cube cube{1.0, 1.0, 1.0};
+    Mesher mesher;
+    auto mesh = mesher.create_mesh(cube, 1.0, 1.0, 1.0);
+    StructuralSolver solver{mesher};
+
+    configure_material_and_supports(solver, mesh);
+
+    auto solutions = solver.solve();
+
+    ASSERT_EQ(solutions.size(), 1u);
+    const auto* structuralSolution =
+        dynamic_cast<const StructuralSolution*>(solutions[0].get());
+    ASSERT_NE(structuralSolution, nullptr);
+
+    const Eigen::VectorXd displacements = structuralSolution->get_displacements();
+    const Eigen::VectorXd reactions = structuralSolution->get_reaction_forces();
+    const auto strains = structuralSolution->get_strains();
+    const auto stresses = structuralSolution->get_stresses();
+
+    ASSERT_EQ(displacements.size(), 24);
+    ASSERT_EQ(reactions.size(), 24);
+    ASSERT_EQ(strains.size(), mesh->get_all_tets().size());
+    ASSERT_EQ(stresses.size(), mesh->get_all_tets().size());
+
+    EXPECT_NEAR(displacements.norm(), 0.0, 1e-12);
+    EXPECT_NEAR(reactions.norm(), 0.0, 1e-12);
+
+    for (const auto& strain : strains) {
+        EXPECT_NEAR(strain.norm(), 0.0, 1e-12);
+    }
+    for (const auto& stress : stresses) {
+        EXPECT_NEAR(stress.norm(), 0.0, 1e-12);
+    }
+}
+
+TEST(StructuralSolver, GivenNonzeroPrescribedDisplacement_WhenSolving_ExpectValueInGlobalVector)
+{
+    Cube cube{1.0, 1.0, 1.0};
+    Mesher mesher;
+    auto mesh = mesher.create_mesh(cube, 1.0, 1.0, 1.0);
+    StructuralSolver solver{mesher};
+
+    configure_material_and_supports(solver, mesh, 0.01);
+
+    auto solutions = solver.solve();
+
+    ASSERT_EQ(solutions.size(), 1u);
+    const auto* structuralSolution =
+        dynamic_cast<const StructuralSolution*>(solutions[0].get());
+    ASSERT_NE(structuralSolution, nullptr);
+
+    const Eigen::VectorXd displacements = structuralSolution->get_displacements();
+
+    ASSERT_EQ(displacements.size(), 24);
+    EXPECT_TRUE(displacements.allFinite());
+    EXPECT_NEAR(displacements[0], 0.01, 1e-12);
+}
+
+TEST(StructuralSolver, GivenDoubledLoad_WhenSolving_ExpectDoubledDisplacementsAndReactions)
+{
+    Cube cube{1.0, 1.0, 1.0};
+
+    Mesher mesher1;
+    auto mesh1 = mesher1.create_mesh(cube, 1.0, 1.0, 1.0);
+    StructuralSolver solver1{mesher1};
+    configure_material_and_supports(solver1, mesh1);
+
+    PointLoad load1{Point(-0.5, 0.0, -0.5), 100.0, 100.0, 100.0};
+    solver1.add_load_to_mesh(mesh1, load1);
+
+    auto solutions1 = solver1.solve();
+    ASSERT_EQ(solutions1.size(), 1u);
+
+    const auto* solution1 =
+        dynamic_cast<const StructuralSolution*>(solutions1[0].get());
+    ASSERT_NE(solution1, nullptr);
+
+    const Eigen::VectorXd displacements1 = solution1->get_displacements();
+    const Eigen::VectorXd reactions1 = solution1->get_reaction_forces();
+
+
+    Mesher mesher2;
+    auto mesh2 = mesher2.create_mesh(cube, 1.0, 1.0, 1.0);
+    StructuralSolver solver2{mesher2};
+    configure_material_and_supports(solver2, mesh2);
+
+    PointLoad load2{Point(-0.5, 0.0, -0.5), 200.0, 200.0, 200.0};
+    solver2.add_load_to_mesh(mesh2, load2);
+
+    auto solutions2 = solver2.solve();
+    ASSERT_EQ(solutions2.size(), 1u);
+
+    const auto* solution2 =
+        dynamic_cast<const StructuralSolution*>(solutions2[0].get());
+    ASSERT_NE(solution2, nullptr);
+
+    const Eigen::VectorXd displacements2 = solution2->get_displacements();
+    const Eigen::VectorXd reactions2 = solution2->get_reaction_forces();
+
+    ASSERT_EQ(displacements1.size(), displacements2.size());
+    ASSERT_EQ(reactions1.size(), reactions2.size());
+
+    EXPECT_TRUE(displacements1.allFinite());
+    EXPECT_TRUE(displacements2.allFinite());
+    EXPECT_TRUE(reactions1.allFinite());
+    EXPECT_TRUE(reactions2.allFinite());
+
+    EXPECT_GT(displacements1.norm(), 0.0);
+    EXPECT_NEAR((displacements2 - 2.0 * displacements1).norm(), 0.0, 1e-8);
+    EXPECT_NEAR((reactions2 - 2.0 * reactions1).norm(), 0.0, 1e-8);
+}
+
+TEST(StructuralSolver, GivenTwoMeshesWithLoadOnOne_WhenSolving_ReturnsSeparateSolutions)
+{
+    Cube cube{1.0, 1.0, 1.0};
+    Mesher mesher;
+
+    auto loadedMesh = mesher.create_mesh(cube, 1.0, 1.0, 1.0);
+    auto unloadedMesh = mesher.create_mesh(cube, 1.0, 1.0, 1.0);
+
+    StructuralSolver solver{mesher};
+
+    configure_material_and_supports(solver, loadedMesh);
+    configure_material_and_supports(solver, unloadedMesh);
+
+    PointLoad load{Point(-0.5, 0.0, -0.5), 100.0, 100.0, 100.0};
+    solver.add_load_to_mesh(loadedMesh, load);
+
+    auto solutions = solver.solve();
+
+    ASSERT_EQ(solutions.size(), 2u);
+
+    const auto* loadedSolution =
+        dynamic_cast<const StructuralSolution*>(solutions[0].get());
+    const auto* unloadedSolution =
+        dynamic_cast<const StructuralSolution*>(solutions[1].get());
+
+    ASSERT_NE(loadedSolution, nullptr);
+    ASSERT_NE(unloadedSolution, nullptr);
+
+    const Eigen::VectorXd loadedDisplacements =
+        loadedSolution->get_displacements();
+    const Eigen::VectorXd unloadedDisplacements =
+        unloadedSolution->get_displacements();
+
+    ASSERT_EQ(loadedDisplacements.size(), 24);
+    ASSERT_EQ(unloadedDisplacements.size(), 24);
+
+    EXPECT_TRUE(loadedDisplacements.allFinite());
+    EXPECT_TRUE(unloadedDisplacements.allFinite());
+    EXPECT_GT(loadedDisplacements.norm(), 0.0);
+    EXPECT_NEAR(unloadedDisplacements.norm(), 0.0, 1e-12);
+}
+
+TEST(StructuralSolver, GivenLoadedSupportedMesh_WhenSolving_ExpectReactionsToBalanceAppliedLoad)
+{
+    Cube cube{1.0, 1.0, 1.0};
+    Mesher mesher;
+    auto mesh = mesher.create_mesh(cube, 1.0, 1.0, 1.0);
+    StructuralSolver solver{mesher};
+
+    configure_material_and_supports(solver, mesh);
+
+    PointLoad load{Point(-0.5, 0.0, -0.5), 100.0, 100.0, 100.0};
+    solver.add_load_to_mesh(mesh, load);
+
+    auto solutions = solver.solve();
+
+    ASSERT_EQ(solutions.size(), 1u);
+    const auto* structuralSolution =
+        dynamic_cast<const StructuralSolution*>(solutions[0].get());
+    ASSERT_NE(structuralSolution, nullptr);
+
+    const Eigen::VectorXd reactions =
+        structuralSolution->get_reaction_forces();
+
+    ASSERT_EQ(reactions.size(), 24);
+    ASSERT_TRUE(reactions.allFinite());
+
+    Eigen::Vector3d totalReaction = Eigen::Vector3d::Zero();
+    for (Eigen::Index dof = 0; dof < reactions.size(); ++dof) {
+        totalReaction[dof % 3] += reactions[dof];
+    }
+
+    EXPECT_NEAR(totalReaction.x() + 100.0, 0.0, 1e-6);
+    EXPECT_NEAR(totalReaction.y() + 100.0, 0.0, 1e-6);
+    EXPECT_NEAR(totalReaction.z() + 100.0, 0.0, 1e-6);
 }
