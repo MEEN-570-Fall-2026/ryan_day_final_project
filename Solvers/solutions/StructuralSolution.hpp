@@ -7,14 +7,17 @@
 class StructuralSolution : public Solution
 {
     public:
-        StructuralSolution(std::vector<Tetrahedron> tets, std::vector<Eigen::Matrix<double, 6, 1>> strains, std::vector<Eigen::Matrix<double, 6, 1>> stresses, Eigen::VectorXd reactionForces);
-        std::vector<Eigen::Matrix<double, 6, 1>> get_strains();
-        std::vector<Eigen::Matrix<double, 6, 1>> get_stresses();
+        StructuralSolution(std::vector<Tetrahedron> tets, std::vector<Eigen::Matrix<double, 6, 1>> strains, std::vector<Eigen::Matrix<double, 6, 1>> stresses, Eigen::VectorXd reactionForces, Eigen::VectorXd displacements);
+        std::vector<Eigen::Matrix<double, 6, 1>> get_strains() const;
+        std::vector<Eigen::Matrix<double, 6, 1>> get_stresses() const;
+        Eigen::VectorXd get_reaction_forces() const;
+        Eigen::VectorXd get_displacements() const;
 
     private:
         std::vector<Eigen::Matrix<double, 6, 1>> strains;
         std::vector<Eigen::Matrix<double, 6, 1>> stresses;
-        Eigen::Vector3d reactionForces;
+        Eigen::VectorXd reactionForces;
+        Eigen::VectorXd displacements;
 };
 
 #endif

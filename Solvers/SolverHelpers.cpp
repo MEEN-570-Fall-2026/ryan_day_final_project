@@ -259,7 +259,7 @@ Eigen::SparseMatrix<double> SolverHelpers::create_free_stiffness_matrix(const Ei
     for (int i = 0; i < freeDofsList.size(); i++)
     {
         int dof = freeDofsList[i];
-        if (dof > freeDofsList.size() || dof < 0)
+        if (dof > globalStiffnessMatrix.cols() || dof < 0)
         {
             throw std::out_of_range("Degree of freedom outside of stiffness matrix!");
         }
@@ -393,7 +393,7 @@ Eigen::VectorXd SolverHelpers::create_reaction_force_vector(Eigen::SparseMatrix<
     Eigen::VectorXd residual = globalStiffness * displacements - globalForce;
     Eigen::VectorXd reactions = Eigen::VectorXd::Zero(globalStiffness.rows());
     for (const auto& [dof, prescribedValue] : constrainedDofs) {
-        if (dof >= globalStiffness.cols())
+        if (dof >= globalStiffness.rows())
         {
             throw std::out_of_range("Degree of Freedom exceeds total Degrees of Freedom of system!");
         }

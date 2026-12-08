@@ -1,19 +1,30 @@
 #include "StructuralSolution.hpp"
 
-StructuralSolution::StructuralSolution(std::vector<Tetrahedron> tets, std::vector<Eigen::Matrix<double, 6, 1>> strains, std::vector<Eigen::Matrix<double, 6, 1>> stresses, Eigen::VectorXd reactionForces) :
+StructuralSolution::StructuralSolution(std::vector<Tetrahedron> tets, std::vector<Eigen::Matrix<double, 6, 1>> strains, std::vector<Eigen::Matrix<double, 6, 1>> stresses, Eigen::VectorXd reactionForces, Eigen::VectorXd displacements) :
     Solution{tets},
     strains{strains},
     stresses{stresses},
-    reactionForces{reactionForces}
+    reactionForces{reactionForces},
+    displacements{displacements}
 {
 }
 
-std::vector<Eigen::Matrix<double, 6, 1>> StructuralSolution::get_strains()
+std::vector<Eigen::Matrix<double, 6, 1>> StructuralSolution::get_strains() const
 {
     return strains;
 }
 
-std::vector<Eigen::Matrix<double, 6, 1>> StructuralSolution::get_stresses()
+std::vector<Eigen::Matrix<double, 6, 1>> StructuralSolution::get_stresses() const
 {
     return stresses;
+}
+
+Eigen::VectorXd StructuralSolution::get_reaction_forces() const
+{
+    return reactionForces;
+}
+
+Eigen::VectorXd StructuralSolution::get_displacements() const
+{
+    return displacements;
 }

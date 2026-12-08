@@ -8,7 +8,8 @@ class Solution
 {
     public:
         Solution(std::vector<Tetrahedron> tets);
-        std::vector<Tetrahedron> get_tets();
+        virtual ~Solution() = default;
+        std::vector<Tetrahedron> get_tets() const;
 
     protected:
         std::vector<Tetrahedron> tets;

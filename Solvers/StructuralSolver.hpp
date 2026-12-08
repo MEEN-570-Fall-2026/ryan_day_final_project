@@ -11,7 +11,7 @@ class StructuralSolver : public Solver {
     public:
         StructuralSolver(Mesher mesher);
 
-        void add_load_to_mesh(std::shared_ptr<Mesh> meshSharedPtr, PointLoad& load);
+        void add_load_to_mesh(std::shared_ptr<Mesh> meshSharedPtr, const PointLoad& load);
         std::vector<PointLoad> get_loads_from_mesh(std::shared_ptr<Mesh> meshSharedPtr);
 
         enum class StructuralValue 
