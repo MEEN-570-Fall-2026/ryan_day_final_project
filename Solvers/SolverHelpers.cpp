@@ -386,9 +386,17 @@ Eigen::Matrix<double, 6, 1> SolverHelpers::compute_element_stress(Tetrahedron& t
 
 Eigen::VectorXd SolverHelpers::create_reaction_force_vector(Eigen::SparseMatrix<double>& globalStiffness, Eigen::VectorXd& displacements, Eigen::VectorXd& globalForce, std::map<int, double>& constrainedDofs)
 {
+    if (displacements.size() != globalForce.size()) 
+    {
+        throw std::invalid_argument("Displacement and Global Force Vectors do not have the same size!");
+    }
     Eigen::VectorXd residual = globalStiffness * displacements - globalForce;
     Eigen::VectorXd reactions = Eigen::VectorXd::Zero(globalStiffness.rows());
     for (const auto& [dof, prescribedValue] : constrainedDofs) {
+        if (dof >= globalStiffness.cols())
+        {
+            throw std::out_of_range("Degree of Freedom exceeds total Degrees of Freedom of system!");
+        }
         reactions[dof] = residual[dof];
     }
     return reactions;

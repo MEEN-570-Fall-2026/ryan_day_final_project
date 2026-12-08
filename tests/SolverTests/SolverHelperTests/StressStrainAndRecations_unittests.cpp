@@ -282,3 +282,137 @@ TEST(ReactionForceVector, GivenOneConstrainedDof_WhenComputingReactions_ExpectSu
     EXPECT_DOUBLE_EQ(actual[0], -6.0); 
     EXPECT_DOUBLE_EQ(actual[1], 0.0); 
 }
+
+TEST(ReactionForceVector, GivenNoConstrainedDofs_WhenComputingReactions_ExpectZeroVector)
+{
+    Eigen::Matrix2d denseStiffness;
+    denseStiffness <<
+        4.0, -2.0,
+       -2.0,  2.0;
+
+    Eigen::SparseMatrix<double> globalStiffness = denseStiffness.sparseView();
+
+    Eigen::VectorXd displacements(2);
+    displacements << 0.0, 3.0;
+
+    Eigen::VectorXd globalForce(2);
+    globalForce << 0.0, 6.0;
+
+    std::map<int, double> constrainedDofs;
+
+    Eigen::VectorXd actual = SolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs);
+
+    ASSERT_EQ(actual.size(), 2);
+    EXPECT_DOUBLE_EQ(actual[0], 0.0);
+    EXPECT_DOUBLE_EQ(actual[1], 0.0);
+}
+
+TEST(ReactionForceVector, GivenAllDofsConstrained_WhenComputingReactions_ExpectResidualAtEveryDof)
+{
+    Eigen::Matrix2d denseStiffness;
+    denseStiffness <<
+        4.0, -2.0,
+       -2.0,  2.0;
+
+    Eigen::SparseMatrix<double> globalStiffness = denseStiffness.sparseView();
+
+    Eigen::VectorXd displacements(2);
+    displacements << 1.0, 2.0;
+
+    Eigen::VectorXd globalForce(2);
+    globalForce << 0.0, 0.0;
+
+    std::map<int, double> constrainedDofs{
+        {0, 1.0},
+        {1, 2.0}
+    };
+
+    Eigen::VectorXd actual = SolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs);
+
+    ASSERT_EQ(actual.size(), 2);
+    EXPECT_DOUBLE_EQ(actual[0], 0.0);
+    EXPECT_DOUBLE_EQ(actual[1], 2.0);
+}
+
+TEST(ReactionForceVector, GivenMultipleConstrainedDofs_WhenComputingReactions_ExpectOnlyTheirResiduals)
+{
+    Eigen::Matrix3d denseStiffness;
+    denseStiffness <<
+        4.0, 1.0, 0.0,
+        1.0, 3.0, 2.0,
+        0.0, 2.0, 5.0;
+
+    Eigen::SparseMatrix<double> globalStiffness = denseStiffness.sparseView();
+
+    Eigen::VectorXd displacements(3);
+    displacements << 0.5, -1.0, 2.0;
+
+    Eigen::VectorXd globalForce(3);
+    globalForce << 0.2, 1.5, 7.0;
+
+    std::map<int, double> constrainedDofs{
+        {0, 0.5},
+        {2, 2.0}
+    };
+
+    Eigen::VectorXd actual = SolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs);
+
+    ASSERT_EQ(actual.size(), 3);
+    EXPECT_NEAR(actual[0], 0.8, 1e-12);
+    EXPECT_NEAR(actual[1], 0.0, 1e-12);
+    EXPECT_NEAR(actual[2], 1.0, 1e-12);
+}
+
+TEST(ReactionForceVector, GivenForceAppliedAtConstrainedDof_WhenComputingReactions_ExpectLoadIncluded)
+{
+    Eigen::Matrix2d denseStiffness;
+    denseStiffness <<
+        4.0, -2.0,
+       -2.0,  2.0;
+
+    Eigen::SparseMatrix<double> globalStiffness = denseStiffness.sparseView();
+
+    Eigen::VectorXd displacements(2);
+    displacements << 0.0, 0.0;
+
+    Eigen::VectorXd globalForce(2);
+    globalForce << 5.0, 0.0;
+
+    std::map<int, double> constrainedDofs{{0, 0.0}};
+
+    Eigen::VectorXd actual = SolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs);
+
+    ASSERT_EQ(actual.size(), 2);
+    EXPECT_DOUBLE_EQ(actual[0], -5.0);
+    EXPECT_DOUBLE_EQ(actual[1], 0.0);
+}
+
+TEST(ReactionForceVector, GivenMismatchedVectorSizes_WhenComputingReactions_ExpectInvalidArgument)
+{
+    Eigen::SparseMatrix<double> globalStiffness(2, 2);
+
+    Eigen::VectorXd displacements(1);
+    displacements << 0.0;
+
+    Eigen::VectorXd globalForce(2);
+    globalForce << 0.0, 0.0;
+
+    std::map<int, double> constrainedDofs{{0, 0.0}};
+
+    EXPECT_THROW(SolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs), std::invalid_argument);
+}
+
+TEST(ReactionForceVector, GivenOutOfRangeConstrainedDof_WhenComputingReactions_ExpectOutOfRange)
+{
+    Eigen::SparseMatrix<double> globalStiffness(2, 2);
+
+    Eigen::VectorXd displacements(2);
+    displacements << 0.0, 0.0;
+
+    Eigen::VectorXd globalForce(2);
+    globalForce << 0.0, 0.0;
+
+    std::map<int, double> constrainedDofs{{2, 0.0}};
+
+    EXPECT_THROW(SolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs), std::out_of_range);
+}
