@@ -33,6 +33,8 @@ private:
 
     vtkSmartPointer<vtkUnstructuredGrid> render_displacement_magnitude(const StructuralSolution& solution) const;
     vtkSmartPointer<vtkUnstructuredGrid> render_stress_xx(const StructuralSolution& solution) const;
+    vtkSmartPointer<vtkUnstructuredGrid> render_stress_component(const StructuralSolution& solution, int component, const char* name) const;
+    vtkSmartPointer<vtkUnstructuredGrid> render_max_principal_stress(const StructuralSolution& solution) const;
 
 };
 

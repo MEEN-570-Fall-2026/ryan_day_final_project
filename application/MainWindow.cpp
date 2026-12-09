@@ -12,6 +12,8 @@
 #include <vtkDataArray.h>
 #include <vtkLookupTable.h>
 #include <vtkPointData.h>
+#include <vtkCellData.h>
+#include <vtkCellDataToPointData.h>
 #include <vtkTextProperty.h>
 #include <QVTKOpenGLNativeWidget.h>
 #include <vtkPolyDataMapper.h>
@@ -66,6 +68,7 @@ void MainWindow::setup_vtk_pipeline(VtkSceneRenderer* viewer)
     mRenderer = vtkSmartPointer<vtkRenderer>::New();
     window->AddRenderer(mRenderer);
     bool displacementLegendAdded = false;
+    bool stressXXLegendAdded = false;
     for (const auto& scene : sceneData)
     {
         auto mapper = vtkSmartPointer<vtkDataSetMapper>::New();
@@ -106,6 +109,50 @@ void MainWindow::setup_vtk_pipeline(VtkSceneRenderer* viewer)
             }
           }
 
+          auto* cellScalars = grid->GetCellData()->GetScalars();
+          const std::string stressName = cellScalars && cellScalars->GetName()
+              ? cellScalars->GetName() : "";
+          std::string stressTitle;
+          if (stressName == "StressXX") stressTitle = "Stress XX";
+          else if (stressName == "StressYY") stressTitle = "Stress YY";
+          else if (stressName == "StressZZ") stressTitle = "Stress ZZ";
+          else if (stressName == "MaxPrincipalStress") stressTitle = "Maximum\nPrincipal\nStress";
+          if (cellScalars && !stressTitle.empty())
+          {
+            isDisplacementResult = true;
+            auto stressToPointData = vtkSmartPointer<vtkCellDataToPointData>::New();
+            stressToPointData->SetInputData(grid);
+            stressToPointData->PassCellDataOn();
+            mapper->SetInputConnection(stressToPointData->GetOutputPort());
+
+            const double* stressRange = cellScalars->GetRange();
+            auto lookupTable = vtkSmartPointer<vtkLookupTable>::New();
+            lookupTable->SetRange(stressRange);
+            lookupTable->SetHueRange(0.667, 0.0);
+            lookupTable->Build();
+            mapper->SetLookupTable(lookupTable);
+            mapper->SetScalarModeToUsePointData();
+            mapper->SetColorModeToMapScalars();
+            mapper->SetScalarRange(stressRange);
+
+            if (!stressXXLegendAdded)
+            {
+              auto scalarBar = vtkSmartPointer<vtkScalarBarActor>::New();
+              scalarBar->SetLookupTable(lookupTable);
+              scalarBar->SetUnconstrainedFontSize(true);
+              scalarBar->SetTitle(stressTitle.c_str());
+              scalarBar->GetTitleTextProperty()->SetFontSize(12);
+              scalarBar->SetNumberOfLabels(5);
+              scalarBar->SetPosition(0.84, 0.08);
+              scalarBar->SetWidth(0.10);
+              scalarBar->SetHeight(0.76);
+              scalarBar->GetTitleTextProperty()->SetColor(1.0, 1.0, 1.0);
+              scalarBar->GetLabelTextProperty()->SetColor(1.0, 1.0, 1.0);
+              mRenderer->AddActor(scalarBar);
+              stressXXLegendAdded = true;
+            }
+          }
+
           auto edges = vtkSmartPointer<vtkExtractEdges>::New();
           edges->SetInputData(grid);
 
@@ -137,6 +184,8 @@ void MainWindow::setup_menu_bar()
   connect(simpleMeshingSampleAction, &QAction::triggered, this, [this] {open_sample(QStringLiteral("BasicMeshing.fecad"));});
   auto* simpleFEASampleAction = sampleCodeMenu->addAction("Basic Structural FEA");
   connect(simpleFEASampleAction, &QAction::triggered, this, [this] {open_sample(QStringLiteral("BasicStructuralFEA.fecad"));});
+  auto* exaggeratedFEASampleAction = sampleCodeMenu->addAction("Exaggerated Deformation Structural FEA");
+  connect(exaggeratedFEASampleAction, &QAction::triggered, this, [this] {open_sample(QStringLiteral("ExaggeratedDeformationStructuralFEA.fecad"));});
   auto* openAction = fileMenu->addAction("Open");
   connect(openAction, &QAction::triggered, this, &MainWindow::open_file);
   auto* newFileAction = fileMenu->addAction("New");

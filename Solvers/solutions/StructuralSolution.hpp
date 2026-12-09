@@ -40,6 +40,7 @@ class StructuralSolution : public Solution
         void display_stress_xx();
         void display_stress_yy();
         void display_stress_zz();
+        void display_max_principal_stress();
 
 
         RuntimeValue invoke(const std::string& method, const std::vector<RuntimeValue>& args);

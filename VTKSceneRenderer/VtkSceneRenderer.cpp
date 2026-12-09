@@ -10,6 +10,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <vtkCellData.h>
+#include <Eigen/Eigenvalues>
 
 VtkSceneRenderer::VtkSceneRenderer()
 {
@@ -135,6 +136,12 @@ vtkSmartPointer<vtkUnstructuredGrid> VtkSceneRenderer::renderSolution(const Stru
             return render_displacement_magnitude(solution);
         case StructuralSolution::SolutionDisplayType::STRESS_XX:
             return render_stress_xx(solution);
+        case StructuralSolution::SolutionDisplayType::STRESS_YY:
+            return render_stress_component(solution, 1, "StressYY");
+        case StructuralSolution::SolutionDisplayType::STRESS_ZZ:
+            return render_stress_component(solution, 2, "StressZZ");
+        case StructuralSolution::SolutionDisplayType::MAX_PRINCIPAL:
+            return render_max_principal_stress(solution);
     };
 }
 
@@ -177,6 +184,12 @@ vtkSmartPointer<vtkUnstructuredGrid> VtkSceneRenderer::render_displacement_magni
 
 vtkSmartPointer<vtkUnstructuredGrid> VtkSceneRenderer::render_stress_xx(const StructuralSolution &solution) const
 {
+    return render_stress_component(solution, 0, "StressXX");
+}
+
+vtkSmartPointer<vtkUnstructuredGrid> VtkSceneRenderer::render_stress_component(
+    const StructuralSolution& solution, int component, const char* name) const
+{
     const auto mesh = solution.get_mesh();
     const auto& nodes = mesh->get_point_cloud();
     const double deformationScale = solution.get_deformation_scale();
@@ -210,7 +223,7 @@ vtkSmartPointer<vtkUnstructuredGrid> VtkSceneRenderer::render_stress_xx(const St
     grid->SetPoints(deformedPoints);
 
     vtkNew<vtkDoubleArray> stressXX;
-    stressXX->SetName("StressXX");
+    stressXX->SetName(name);
     stressXX->SetNumberOfComponents(1);
     stressXX->SetNumberOfTuples(grid->GetNumberOfCells());
 
@@ -218,8 +231,63 @@ vtkSmartPointer<vtkUnstructuredGrid> VtkSceneRenderer::render_stress_xx(const St
     {
         stressXX->SetValue(
             cellId,
-            stresses[static_cast<std::size_t>(cellId)](0));
+            stresses[static_cast<std::size_t>(cellId)](component));
     }
     grid->GetCellData()->SetScalars(stressXX);
+    return grid;
+}
+
+vtkSmartPointer<vtkUnstructuredGrid> VtkSceneRenderer::render_max_principal_stress(
+    const StructuralSolution& solution) const
+{
+    const auto stresses = solution.get_stresses();
+    std::vector<Eigen::Matrix<double, 6, 1>> maxPrincipalStresses;
+    maxPrincipalStresses.reserve(stresses.size());
+
+    for (const auto& stress : stresses)
+    {
+        Eigen::Matrix3d tensor;
+        tensor << stress(0), stress(3), stress(5),
+                  stress(3), stress(1), stress(4),
+                  stress(5), stress(4), stress(2);
+        Eigen::SelfAdjointEigenSolver<Eigen::Matrix3d> solver(tensor, Eigen::EigenvaluesOnly);
+        if (solver.info() != Eigen::Success)
+        {
+            throw std::runtime_error("Could not calculate principal stress values.");
+        }
+        Eigen::Matrix<double, 6, 1> principal = Eigen::Matrix<double, 6, 1>::Zero();
+        principal(0) = solver.eigenvalues()(2);
+        maxPrincipalStresses.push_back(principal);
+    }
+    const auto mesh = solution.get_mesh();
+    const auto& nodes = mesh->get_point_cloud();
+    const double deformationScale = solution.get_deformation_scale();
+    const Eigen::VectorXd displacements = solution.get_displacements();
+    auto grid = convert_mesh(*mesh);
+    if (maxPrincipalStresses.size() != static_cast<std::size_t>(grid->GetNumberOfCells()))
+    {
+        throw std::runtime_error("The number of stress vectors must match the number of mesh cells.");
+    }
+    vtkNew<vtkPoints> deformedPoints;
+    deformedPoints->SetNumberOfPoints(static_cast<vtkIdType>(nodes.size()));
+    for (std::size_t i = 0; i < nodes.size(); ++i)
+    {
+        const Eigen::Index dof = static_cast<Eigen::Index>(3 * i);
+        deformedPoints->SetPoint(static_cast<vtkIdType>(i),
+            nodes[i]->x() + deformationScale * displacements[dof],
+            nodes[i]->y() + deformationScale * displacements[dof + 1],
+            nodes[i]->z() + deformationScale * displacements[dof + 2]);
+    }
+    grid->SetPoints(deformedPoints);
+
+    vtkNew<vtkDoubleArray> maxPrincipal;
+    maxPrincipal->SetName("MaxPrincipalStress");
+    maxPrincipal->SetNumberOfComponents(1);
+    maxPrincipal->SetNumberOfTuples(grid->GetNumberOfCells());
+    for (vtkIdType cellId = 0; cellId < grid->GetNumberOfCells(); ++cellId)
+    {
+        maxPrincipal->SetValue(cellId, maxPrincipalStresses[static_cast<std::size_t>(cellId)](0));
+    }
+    grid->GetCellData()->SetScalars(maxPrincipal);
     return grid;
 }

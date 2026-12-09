@@ -59,6 +59,11 @@ void StructuralSolution::display_stress_zz()
     currentResultDisplay = SolutionDisplayType::STRESS_ZZ;
 }
 
+void StructuralSolution::display_max_principal_stress()
+{
+    currentResultDisplay = SolutionDisplayType::MAX_PRINCIPAL;
+}
+
 RuntimeValue StructuralSolution::invoke(const std::string& method, const std::vector<RuntimeValue>& args)
 {
     if (method == "set_deformation_scale" && args.size() == 1)
@@ -84,6 +89,11 @@ RuntimeValue StructuralSolution::invoke(const std::string& method, const std::ve
     else if (method == "display_stress_zz" && args.size() == 0)
     {
         display_stress_zz();
+        return RuntimeValue{};
+    }
+    else if (method == "display_max_principal_stress" && args.size() == 0)
+    {
+        display_max_principal_stress();
         return RuntimeValue{};
     }
     throw std::runtime_error("Unknown method " + method + " with supplied arguments!");

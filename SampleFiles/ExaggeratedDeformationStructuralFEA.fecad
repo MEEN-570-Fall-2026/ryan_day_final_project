@@ -1,0 +1,54 @@
+pole = Cube(1, 1, 10);
+pole_mesh = Mesher.create_mesh(pole, 0.5, 0.5, 0.5);
+
+aluminum = IsotropicMaterial();
+aluminum.set_poissons_ratio(0.33);
+aluminum.set_modulus_of_elasticity(70000000);
+
+StructuralSolver.assign_material_to_mesh(pole_mesh, aluminum);
+
+StructuralSolver.add_constraint_to_mesh(
+    pole_mesh,
+    StructuralPointConstraint(
+        Point(0.5, 0.5, -5),
+        0,
+        0,
+        0
+    )
+);
+
+StructuralSolver.add_constraint_to_mesh(
+    pole_mesh,
+    StructuralPointConstraint(
+        Point(-0.5, -0.5, -5),
+        0,
+        0,
+        0
+    )
+);
+
+StructuralSolver.add_constraint_to_mesh(
+    pole_mesh,
+    StructuralPointConstraint(
+        Point(0.5, -0.5, -5),
+        0,
+        0,
+        0
+    )
+);
+
+StructuralSolver.add_load_to_mesh(
+    pole_mesh,
+    PointLoad(
+        Point(0, 0.5, 5),
+        1000,
+        0,
+        0
+    )
+);
+
+solutions = StructuralSolver.solve();
+solutions[0].set_deformation_scale(50);
+solutions[0].display_max_principal_stress();
+
+Viewer.add_objects(solutions[0]);

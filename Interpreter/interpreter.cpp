@@ -150,6 +150,20 @@ RuntimeValue Interpreter::evaluate_member_method_node(ParseNode* node)
         }
         return storedObject->invoke(method, args);
     }
+    else if (memberObject.is<RuntimeValue::SolutionPointer>())
+    {
+        auto retrieved = memberObject.as<RuntimeValue::SolutionPointer>();
+        auto storedObject = std::dynamic_pointer_cast<StructuralSolution>(retrieved);
+        if (!storedObject)
+        {
+            throw std::runtime_error("Unsupported solution type for method: " + node->get_value()->getTokenText());
+        }
+        std::string method = node->get_value()->getTokenText();
+        if (!args.empty()) {
+            args.erase(args.begin());
+        }
+        return storedObject->invoke(method, args);
+    }
     else 
     {
         auto retrieved = memberObject.as<RuntimeValue::CADObjectPointer>();
@@ -177,11 +191,6 @@ RuntimeValue Interpreter::evaluate_index_node(ParseNode* node)
 {
     const std::string vectorName = node->get_value()->getTokenText();
     RuntimeValue storedValue = context->get(vectorName);
-    if (!storedValue.is<RuntimeValue::RuntimeVector>())
-    {
-        throw std::runtime_error("Cannot index a non-vector value: " + vectorName);
-    }
-    const auto& elements = storedValue.as<RuntimeValue::RuntimeVector>();
     const auto& children = node->get_children();
     if (children.size() != 1)
     {
@@ -193,11 +202,28 @@ RuntimeValue Interpreter::evaluate_index_node(ParseNode* node)
         throw std::runtime_error("Vector index must be a non-negative integer");
     }
     const auto index = static_cast<std::size_t>(numericIndex);
-    if (index >= elements.size())
+
+    if (storedValue.is<RuntimeValue::RuntimeVector>())
     {
-        throw std::out_of_range("Vector index is out of range");
+        const auto& elements = storedValue.as<RuntimeValue::RuntimeVector>();
+        if (index >= elements.size())
+        {
+            throw std::out_of_range("Vector index is out of range: " + vectorName);
+        }
+        return elements[index];
     }
-    return elements[index];
+
+    if (storedValue.is<RuntimeValue::SolutionsPointers>())
+    {
+        const auto& solutions = storedValue.as<RuntimeValue::SolutionsPointers>();
+        if (index >= solutions.size())
+        {
+            throw std::out_of_range("Solution index is out of range: " + vectorName);
+        }
+        return RuntimeValue{solutions[index]};
+    }
+
+    throw std::runtime_error("Cannot index non-vector value: " + vectorName);
 }
 
 RuntimeValue Interpreter::find_cad_object_invoke(std::shared_ptr<CADObject> CadObject, std::string method, std::vector<RuntimeValue> args)
