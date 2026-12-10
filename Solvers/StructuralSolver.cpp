@@ -1,5 +1,6 @@
 #include "StructuralSolver.hpp"
 #include "SolverHelpers.hpp"
+#include "StructuralSolverHelpers.hpp"
 #include <Eigen/Dense>
 #include "solutions/StructuralSolution.hpp"
 
@@ -38,32 +39,32 @@ std::shared_ptr<Solution> StructuralSolver::solve_single_mesh(std::shared_ptr<Me
     std::vector<Eigen::Matrix<double, 12, 12>> elementStiffnessMatrices;
     for (Tetrahedron tet : tets)
     {
-        elementStiffnessMatrices.push_back(SolverHelpers::compute_element_stiffness_matrix(tet, material));
+        elementStiffnessMatrices.push_back(StructuralSolverHelpers::compute_element_stiffness_matrix(tet, material));
     }
-    Eigen::SparseMatrix<double> globalStiffnessMatrix = SolverHelpers::assemble_global_stiffness_matrix(*mesh, tets, elementStiffnessMatrices);
+    Eigen::SparseMatrix<double> globalStiffnessMatrix = StructuralSolverHelpers::assemble_global_stiffness_matrix(*mesh, tets, elementStiffnessMatrices);
     std::vector<PointLoad> loads = get_loads_from_mesh(mesh);
-    Eigen::VectorXd globalForceVector = SolverHelpers::get_global_force_vector(loads, *mesh);
+    Eigen::VectorXd globalForceVector = StructuralSolverHelpers::get_global_force_vector(loads, *mesh);
     std::vector<std::shared_ptr<PointConstraint>> constraints = get_mesh_constraints(mesh);
-    std::map<int, double> constrainedDofs = SolverHelpers::create_constrained_dof_map(*mesh, constraints);
-    std::vector<int> freeDofs = SolverHelpers::create_free_dofs_list(globalStiffnessMatrix.rows(), constrainedDofs);
-    Eigen::SparseMatrix<double> freeStiffnessMatrix = SolverHelpers::create_free_stiffness_matrix(globalStiffnessMatrix, freeDofs);
-    Eigen::VectorXd reducedForceVector = SolverHelpers::create_reduced_force_vector(globalStiffnessMatrix, globalForceVector, freeDofs, constrainedDofs);
-    Eigen::VectorXd freeDisplacements = SolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForceVector);
-    Eigen::VectorXd fullDisplacementVector = SolverHelpers::create_full_displacement_vector(globalStiffnessMatrix, freeDofs, freeDisplacements, constrainedDofs);
+    std::map<int, double> constrainedDofs = StructuralSolverHelpers::create_constrained_dof_map(*mesh, constraints);
+    std::vector<int> freeDofs = StructuralSolverHelpers::create_free_dofs_list(globalStiffnessMatrix.rows(), constrainedDofs);
+    Eigen::SparseMatrix<double> freeStiffnessMatrix = StructuralSolverHelpers::create_free_stiffness_matrix(globalStiffnessMatrix, freeDofs);
+    Eigen::VectorXd reducedForceVector = StructuralSolverHelpers::create_reduced_force_vector(globalStiffnessMatrix, globalForceVector, freeDofs, constrainedDofs);
+    Eigen::VectorXd freeDisplacements = StructuralSolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForceVector);
+    Eigen::VectorXd fullDisplacementVector = StructuralSolverHelpers::create_full_displacement_vector(globalStiffnessMatrix, freeDofs, freeDisplacements, constrainedDofs);
     std::vector<Eigen::Matrix<double, 6, 1>> stresses;
     std::vector<Eigen::Matrix<double, 6, 1>> strains;
     for (Tetrahedron tet : tets)
     {
-        const auto dofs = SolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tet);
+        const auto dofs = StructuralSolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tet);
         Eigen::Matrix<double, 12, 1> elementDisplacements;
         for (int i = 0; i < dofs.size(); ++i) 
         {
             elementDisplacements[static_cast<Eigen::Index>(i)] = fullDisplacementVector[dofs[i]];
         }
-        strains.push_back(SolverHelpers::compute_element_strain(tet, elementDisplacements));
-        stresses.push_back(SolverHelpers::compute_element_stress(tet, elementDisplacements, material));
+        strains.push_back(StructuralSolverHelpers::compute_element_strain(tet, elementDisplacements));
+        stresses.push_back(StructuralSolverHelpers::compute_element_stress(tet, elementDisplacements, material));
     }
-    Eigen::VectorXd reactionForces = SolverHelpers::create_reaction_force_vector(globalStiffnessMatrix, fullDisplacementVector, globalForceVector, constrainedDofs);
+    Eigen::VectorXd reactionForces = StructuralSolverHelpers::create_reaction_force_vector(globalStiffnessMatrix, fullDisplacementVector, globalForceVector, constrainedDofs);
     return std::make_unique<StructuralSolution>(tets, mesh, strains, stresses, reactionForces, fullDisplacementVector);
 }
 

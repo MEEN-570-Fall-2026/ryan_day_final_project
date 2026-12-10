@@ -2,6 +2,7 @@
 #include "SolverHelpers.hpp"
 #include "Point.hpp"
 #include "Tetrahedron.hpp"
+#include "StructuralSolverHelpers.hpp"
 
 TEST(StrainDisplacementMatrix, GivenAUnitTetrahedron_WhenComputingStrainDisplacementMatrix_ExpectCorrectMatrix)
 {
@@ -14,7 +15,7 @@ TEST(StrainDisplacementMatrix, GivenAUnitTetrahedron_WhenComputingStrainDisplace
     Tetrahedron tet{vertices};
 
     Tetrahedron element{tet};
-    Eigen::Matrix<double, 6, 12> actualMatrix = SolverHelpers::compute_strain_displacement_matrix(tet);
+    Eigen::Matrix<double, 6, 12> actualMatrix = StructuralSolverHelpers::compute_strain_displacement_matrix(tet);
 
     Eigen::Matrix<double, 6, 12> expectedMatrix;
     expectedMatrix <<
@@ -44,7 +45,7 @@ TEST(StrainDisplacementMatrix, GivenAUnitTetrahedronAndAUniformTranslation_WhenC
     };
     Tetrahedron tet{vertices};
 
-    Eigen::Matrix<double, 6, 12> B = SolverHelpers::compute_strain_displacement_matrix(tet);
+    Eigen::Matrix<double, 6, 12> B = StructuralSolverHelpers::compute_strain_displacement_matrix(tet);
 
     Eigen::Matrix<double, 12, 1> displacements;
     for (int node = 0; node < 4; ++node) {
@@ -68,7 +69,7 @@ TEST(StrainDisplacementMatrix, GivenAUnitTetrahedronAndARigidRotation_WhenComput
     };
     Tetrahedron tet{vertices};
 
-    Eigen::Matrix<double, 6, 12> B = SolverHelpers::compute_strain_displacement_matrix(tet);
+    Eigen::Matrix<double, 6, 12> B = StructuralSolverHelpers::compute_strain_displacement_matrix(tet);
 
     Eigen::Matrix3d rotationGradient;
     rotationGradient <<
@@ -112,7 +113,7 @@ TEST(StrainDisplacementMatrix, GivenASkewedTetrahedronAndAnAffineDisplacementFie
     }
     Tetrahedron tet{vertices};
 
-    Eigen::Matrix<double, 6, 12> B = SolverHelpers::compute_strain_displacement_matrix(tet);
+    Eigen::Matrix<double, 6, 12> B = StructuralSolverHelpers::compute_strain_displacement_matrix(tet);
 
     Eigen::Matrix3d displacementGradient;
     displacementGradient <<

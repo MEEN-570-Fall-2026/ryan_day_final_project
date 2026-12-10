@@ -35,6 +35,7 @@ target_sources(Solvers
     PRIVATE
         Solver.cpp
         SolverHelpers.cpp
+        StructuralSolverHelpers.cpp
         StructuralSolver.cpp
         ${LOADS_SOURCES}
         ${CONSTRAINTS_SOURCES}
@@ -43,6 +44,7 @@ target_sources(Solvers
     PUBLIC
         Solver.hpp
         SolverHelpers.hpp
+        StructuralSolverHelpers.hpp
         StructuralSolver.hpp
         ${LOADS_HEADERS}
         ${CONSTRAINTS_HEADERS}

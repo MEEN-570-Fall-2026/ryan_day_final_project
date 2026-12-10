@@ -3,6 +3,7 @@
 #include "Mesher.hpp"
 #include "Tetrahedron.hpp"
 #include "SolverHelpers.hpp"
+#include "StructuralSolverHelpers.hpp"
 
 
 namespace {
@@ -37,7 +38,7 @@ TEST(GlobalDegreesOfFreedom, GivenTetrahedronUsingMeshNodes_WhenComputingGlobal3
        12, 13, 14
    };
 
-   EXPECT_EQ(SolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tet), expected);
+   EXPECT_EQ(StructuralSolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tet), expected);
 }
 
 TEST(GlobalDegreesOfFreedom,
@@ -58,7 +59,7 @@ TEST(GlobalDegreesOfFreedom,
    };
 
    EXPECT_EQ(
-       SolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tet),
+       StructuralSolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tet),
        expected
    );
 }
@@ -74,7 +75,7 @@ TEST(GlobalDegreesOfFreedom,
    }};
 
    const auto dofs =
-       SolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tet);
+       StructuralSolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tet);
 
    EXPECT_EQ(dofs[0], 21); 
    EXPECT_EQ(dofs[1], 22);  
@@ -93,7 +94,7 @@ TEST(GlobalDegreesOfFreedom,
    }};
 
    EXPECT_THROW(
-       SolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tet),
+       StructuralSolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tet),
        std::out_of_range
    );
 }
@@ -125,8 +126,8 @@ TEST(GlobalDegreesOfFreedom, GivenTwoTetrahedraSharingNodes_WhenComputingGlobalD
        nodes[7], nodes[4], nodes[1], nodes[2]
    }};
 
-   const auto dofsA = SolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tetA);
-   const auto dofsB = SolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tetB);
+   const auto dofsA = StructuralSolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tetA);
+   const auto dofsB = StructuralSolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tetB);
 
    EXPECT_EQ(dofsA[3], dofsB[6]);
    EXPECT_EQ(dofsA[4], dofsB[7]);

@@ -4,6 +4,7 @@
 #include "primitives3d/Cube.hpp"
 #include "loads/PointLoad.hpp"
 #include "SolverHelpers.hpp"
+#include "StructuralSolverHelpers.hpp"
 #include <memory>
 #include "UnboundedPointException.hpp"
 
@@ -32,7 +33,7 @@ TEST(GlobalForceVector, GivenAUnitMeshAndAPointLoadOnNode_WhenCreatingGlobalForc
     expectedForceVector[2] = 1;
 
 
-    Eigen::VectorXd actualForceVector = SolverHelpers::get_global_force_vector(loads, *mesh);
+    Eigen::VectorXd actualForceVector = StructuralSolverHelpers::get_global_force_vector(loads, *mesh);
     
     ASSERT_EQ(actualForceVector.size(), expectedForceVector.size());
     for (int i = 0; i < expectedForceVector.size(); i++)
@@ -51,7 +52,7 @@ TEST(GlobalForceVector, GivenPointLoadOnLastMeshNode_WhenCreatingVector_ExpectLo
    };
 
    const Eigen::VectorXd actual =
-       SolverHelpers::get_global_force_vector(loads, *mesh);
+       StructuralSolverHelpers::get_global_force_vector(loads, *mesh);
 
    ASSERT_EQ(actual.size(), 24);
    EXPECT_NEAR(actual[21],  2.0, 1e-12);
@@ -74,7 +75,7 @@ TEST(GlobalForceVector, GivenMultipleLoadsOnSameNode_WhenCreatingVector_ExpectLo
    };
 
    const Eigen::VectorXd actual =
-       SolverHelpers::get_global_force_vector(loads, *mesh);
+       StructuralSolverHelpers::get_global_force_vector(loads, *mesh);
 
    ASSERT_EQ(actual.size(), 24);
    EXPECT_NEAR(actual[0], 5.0, 1e-12);
@@ -97,7 +98,7 @@ TEST(GlobalForceVector, GivenInteriorPointLoad_WhenCreatingVector_ExpectResultan
    };
 
    const Eigen::VectorXd actual =
-       SolverHelpers::get_global_force_vector(loads, *mesh);
+       StructuralSolverHelpers::get_global_force_vector(loads, *mesh);
 
    ASSERT_EQ(actual.size(), 24);
 
@@ -119,7 +120,7 @@ TEST(GlobalForceVector, GivenNoLoads_WhenCreatingVector_ExpectZeroVectorWithThre
    std::vector<PointLoad> loads;
 
    const Eigen::VectorXd actual =
-       SolverHelpers::get_global_force_vector(loads, *mesh);
+       StructuralSolverHelpers::get_global_force_vector(loads, *mesh);
 
    ASSERT_EQ(actual.size(), 24);
    EXPECT_NEAR(actual.norm(), 0.0, 1e-12);
@@ -139,7 +140,7 @@ TEST(GlobalForceVector, GivenLoadOnSharedCubeFace_WhenCreatingVector_ExpectForce
    };
 
    const Eigen::VectorXd actual =
-       SolverHelpers::get_global_force_vector(loads, *mesh);
+       StructuralSolverHelpers::get_global_force_vector(loads, *mesh);
 
    const auto& nodes = mesh->get_point_cloud();
    ASSERT_EQ(actual.size(), 3 * static_cast<Eigen::Index>(nodes.size()));
@@ -185,11 +186,11 @@ TEST(GlobalForceVector, GivenTwoLoads_WhenCreatingCombinedVector_ExpectSuperposi
    };
 
    const Eigen::VectorXd firstVector =
-       SolverHelpers::get_global_force_vector(firstLoad, *mesh);
+       StructuralSolverHelpers::get_global_force_vector(firstLoad, *mesh);
    const Eigen::VectorXd secondVector =
-       SolverHelpers::get_global_force_vector(secondLoad, *mesh);
+       StructuralSolverHelpers::get_global_force_vector(secondLoad, *mesh);
    const Eigen::VectorXd combinedVector =
-       SolverHelpers::get_global_force_vector(bothLoads, *mesh);
+       StructuralSolverHelpers::get_global_force_vector(bothLoads, *mesh);
 
    ASSERT_EQ(combinedVector.size(), firstVector.size());
    ASSERT_EQ(combinedVector.size(), secondVector.size());
@@ -214,7 +215,7 @@ TEST(GlobalForceVector, GivenLoadOutsideMesh_WhenCreatingVector_ExpectUnboundPoi
    };
 
    EXPECT_THROW(
-       SolverHelpers::get_global_force_vector(loads, *mesh),
+       StructuralSolverHelpers::get_global_force_vector(loads, *mesh),
        UnboundedPointException
    );
 }
@@ -231,7 +232,7 @@ TEST(GlobalForceVector, GivenZeroMagnitudeLoad_WhenCreatingVector_ExpectZeroVect
    };
 
    const Eigen::VectorXd actual =
-       SolverHelpers::get_global_force_vector(loads, *mesh);
+       StructuralSolverHelpers::get_global_force_vector(loads, *mesh);
 
    ASSERT_EQ(actual.size(), 24);
    EXPECT_NEAR(actual.norm(), 0.0, 1e-12);

@@ -5,6 +5,7 @@
 #include "SolverHelpers.hpp"
 #include <Eigen/Dense>
 #include "StructuralSolver.hpp"
+#include "StructuralSolverHelpers.hpp"
 
 
 namespace
@@ -47,7 +48,7 @@ TEST(GlobalStiffnessMatrix, GivenTwoTetrahedraSharingNodes_WhenAssembling_Expect
     };
 
     const auto globalStiffness =
-        SolverHelpers::assemble_global_stiffness_matrix(
+        StructuralSolverHelpers::assemble_global_stiffness_matrix(
             *mesh, tets, elementStiffnesses);
 
     EXPECT_DOUBLE_EQ(globalStiffness.coeff(3, 3), 12.0);
@@ -77,7 +78,7 @@ TEST(GlobalStiffnessMatrix, GivenOneTetrahedron_WhenAssembling_ExpectElementEntr
     elementStiffness(11, 11) = 7.0;
 
     std::vector<Eigen::Matrix<double, 12, 12>> elementStiffnesses{elementStiffness};
-    const auto globalStiffness = SolverHelpers::assemble_global_stiffness_matrix(
+    const auto globalStiffness = StructuralSolverHelpers::assemble_global_stiffness_matrix(
         *mesh,
         std::vector<Tetrahedron>{tet},
         elementStiffnesses
@@ -102,7 +103,7 @@ TEST(GlobalStiffnessMatrix, GivenNoTetrahedra_WhenAssembling_ExpectSizedZeroMatr
    std::vector<Eigen::Matrix<double, 12, 12>> elementStiffnesses;
 
    const auto globalStiffness =
-       SolverHelpers::assemble_global_stiffness_matrix(
+       StructuralSolverHelpers::assemble_global_stiffness_matrix(
            *mesh, tets, elementStiffnesses);
 
    EXPECT_EQ(globalStiffness.rows(), 24);
@@ -132,7 +133,7 @@ TEST(GlobalStiffnessMatrix, GivenSymmetricElementMatrix_WhenAssembling_ExpectGlo
    };
 
    const auto globalStiffness =
-       SolverHelpers::assemble_global_stiffness_matrix(
+       StructuralSolverHelpers::assemble_global_stiffness_matrix(
            *mesh, tets, elementStiffnesses);
 
    Eigen::SparseMatrix<double> transposed = globalStiffness.transpose();
@@ -157,7 +158,7 @@ TEST(GlobalStiffnessMatrix, GivenMismatchedTetrahedronAndMatrixCounts_WhenAssemb
    };
 
    EXPECT_THROW(
-       SolverHelpers::assemble_global_stiffness_matrix(
+       StructuralSolverHelpers::assemble_global_stiffness_matrix(
            *mesh, tets, elementStiffnesses),
        std::invalid_argument
    );
@@ -186,7 +187,7 @@ TEST(GlobalStiffnessMatrix, GivenLargerMesh_WhenAssembling_ExpectMatrixSizedForT
    };
 
    const auto globalStiffness =
-       SolverHelpers::assemble_global_stiffness_matrix(
+       StructuralSolverHelpers::assemble_global_stiffness_matrix(
            *mesh, tets, elementStiffnesses);
 
    EXPECT_EQ(globalStiffness.rows(), 36);

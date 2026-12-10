@@ -5,6 +5,7 @@
 #include <memory>
 #include "constraints/structural/StructuralPointConstraint.hpp"
 #include "SolverHelpers.hpp"
+#include "StructuralSolverHelpers.hpp"
 #include <map>
 #include "StructuralSolver.hpp"
 #include "OverlappingConstraintException.hpp"
@@ -31,7 +32,7 @@ namespace
 
         solver.allign_constraints();
 
-        return SolverHelpers::create_constrained_dof_map(
+        return StructuralSolverHelpers::create_constrained_dof_map(
             *mesh, solver.get_mesh_constraints(mesh));
     }
 }
@@ -47,7 +48,7 @@ TEST(ConstrainedDofMap, GivenAMeshAndConstraintInAllDirections_WhenCreatingPersc
     solver.add_constraint_to_mesh(mesh, constraint);
     solver.allign_constraints();
     
-    std::map<int, double> actual = SolverHelpers::create_constrained_dof_map(*mesh, solver.get_mesh_constraints(mesh));
+    std::map<int, double> actual = StructuralSolverHelpers::create_constrained_dof_map(*mesh, solver.get_mesh_constraints(mesh));
 
     std::map<int, double> expected = {
         {0, 0},
@@ -69,7 +70,7 @@ TEST(ConstrainedDofMap, GivenAMeshAndConstraintInTwoDirections_WhenCreatingPersc
     solver.add_constraint_to_mesh(mesh, constraint);
     solver.allign_constraints();
     
-    std::map<int, double> actual = SolverHelpers::create_constrained_dof_map(*mesh, solver.get_mesh_constraints(mesh));
+    std::map<int, double> actual = StructuralSolverHelpers::create_constrained_dof_map(*mesh, solver.get_mesh_constraints(mesh));
 
     std::map<int, double> expected = {
         {0, 1},
@@ -90,7 +91,7 @@ TEST(ConstrainedDofMap, GivenAMeshAndConstraintNoDirections_WhenCreatingPerscrib
     solver.add_constraint_to_mesh(mesh, constraint);
     solver.allign_constraints();
     
-    std::map<int, double> actual = SolverHelpers::create_constrained_dof_map(*mesh, solver.get_mesh_constraints(mesh));
+    std::map<int, double> actual = StructuralSolverHelpers::create_constrained_dof_map(*mesh, solver.get_mesh_constraints(mesh));
 
     ASSERT_EQ(actual.size(), 0);
 }
@@ -194,7 +195,7 @@ TEST(FreeDofList, GivenPartiallyConstrainedDofs_WhenCreatingList_ExpectOnlyUncon
         {2, 0.25},
         {7, -0.5}
     };
-    std::vector<int> actual = SolverHelpers::create_free_dofs_list(totalDofs, prescribedDofs);
+    std::vector<int> actual = StructuralSolverHelpers::create_free_dofs_list(totalDofs, prescribedDofs);
     std::vector<int> expected{1, 3, 4, 5, 6, 8};
     EXPECT_EQ(actual, expected);
 }
@@ -204,7 +205,7 @@ TEST(FreeDofList, GivenNoConstraints_WhenCreatingList_ExpectAllDofsFree)
     std::map<int, double> prescribedDofs;
     std::vector<int> expected{0, 1, 2, 3, 4, 5};
 
-    auto actual = SolverHelpers::create_free_dofs_list(6, prescribedDofs);
+    auto actual = StructuralSolverHelpers::create_free_dofs_list(6, prescribedDofs);
 
     EXPECT_EQ(actual, expected);
 }
@@ -216,7 +217,7 @@ TEST(FreeDofList, GivenEveryDofConstrained_WhenCreatingList_ExpectEmptyList)
         {3, 0.0}, {4, 0.0}, {5, 0.0}
     };
 
-    auto actual = SolverHelpers::create_free_dofs_list(6, prescribedDofs);
+    auto actual = StructuralSolverHelpers::create_free_dofs_list(6, prescribedDofs);
 
     EXPECT_TRUE(actual.empty());
 }
@@ -229,7 +230,7 @@ TEST(FreeDofList, GivenFirstAndLastDofsConstrained_WhenCreatingList_ExpectInteri
     };
     std::vector<int> expected{1, 2, 3, 4};
 
-    auto actual = SolverHelpers::create_free_dofs_list(6, prescribedDofs);
+    auto actual = StructuralSolverHelpers::create_free_dofs_list(6, prescribedDofs);
 
     EXPECT_EQ(actual, expected);
 }
@@ -238,7 +239,7 @@ TEST(FreeDofList, GivenZeroTotalDofsAndNoConstraints_WhenCreatingList_ExpectEmpt
 {
     std::map<int, double> prescribedDofs;
 
-    auto actual = SolverHelpers::create_free_dofs_list(0, prescribedDofs);
+    auto actual = StructuralSolverHelpers::create_free_dofs_list(0, prescribedDofs);
 
     EXPECT_TRUE(actual.empty());
 }

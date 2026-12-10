@@ -2,6 +2,7 @@
 #include <Eigen/Dense>
 #include <Eigen/Sparse>
 #include "SolverHelpers.hpp"
+#include "StructuralSolverHelpers.hpp"
 
 TEST(FreeDisplacements, GivenSmallReducedSystem_WhenSolving_ExpectKnownDisplacements)
 {
@@ -15,7 +16,7 @@ TEST(FreeDisplacements, GivenSmallReducedSystem_WhenSolving_ExpectKnownDisplacem
     Eigen::VectorXd reducedForce(2);
     reducedForce << 1.0, 2.0;
 
-    Eigen::VectorXd actual = SolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForce);
+    Eigen::VectorXd actual = StructuralSolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForce);
 
     ASSERT_EQ(actual.size(), 2);
     EXPECT_NEAR(actual[0], 1.0 / 11.0, 1e-12);
@@ -32,7 +33,7 @@ TEST(FreeDisplacements, GivenSingleFreeDof_WhenSolving_ExpectScalarSolution)
     Eigen::VectorXd reducedForce(1);
     reducedForce << 10.0;
 
-    Eigen::VectorXd actual = SolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForce);
+    Eigen::VectorXd actual = StructuralSolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForce);
 
     ASSERT_EQ(actual.size(), 1);
     EXPECT_NEAR(actual[0], 2.0, 1e-12);
@@ -47,7 +48,7 @@ TEST(FreeDisplacements, GivenZeroReducedForce_WhenSolving_ExpectZeroDisplacement
 
     Eigen::VectorXd reducedForce = Eigen::VectorXd::Zero(2);
 
-    Eigen::VectorXd actual = SolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForce);
+    Eigen::VectorXd actual = StructuralSolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForce);
 
     ASSERT_EQ(actual.size(), 2);
     EXPECT_NEAR(actual[0], 0.0, 1e-12);
@@ -65,7 +66,7 @@ TEST(FreeDisplacements, GivenThreeDofSystem_WhenSolving_ExpectKnownDisplacements
     Eigen::VectorXd reducedForce(3);
     reducedForce << 2.5, -7.0, -1.0;
 
-    Eigen::VectorXd actual = SolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForce);
+    Eigen::VectorXd actual = StructuralSolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForce);
 
     ASSERT_EQ(actual.size(), 3);
     EXPECT_NEAR(actual[0], 1.0, 1e-12);
@@ -79,7 +80,7 @@ TEST(FreeDisplacements, GivenNoFreeDofs_WhenSolving_ExpectEmptyDisplacementVecto
     Eigen::SparseMatrix<double> freeStiffnessMatrix(0, 0);
     Eigen::VectorXd reducedForce(0);
 
-    Eigen::VectorXd actual = SolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForce);
+    Eigen::VectorXd actual = StructuralSolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForce);
 
     EXPECT_EQ(actual.size(), 0);
 }
@@ -94,7 +95,7 @@ TEST(FreeDisplacements, GivenForceVectorWithWrongSize_WhenSolving_ExpectInvalidA
     Eigen::VectorXd reducedForce(1);
     reducedForce << 2.0;
 
-    EXPECT_THROW(SolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForce), std::invalid_argument);
+    EXPECT_THROW(StructuralSolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForce), std::invalid_argument);
 }
 
 TEST(FreeDisplacements, GivenSingularStiffnessMatrix_WhenSolving_ExpectRuntimeError)
@@ -107,7 +108,7 @@ TEST(FreeDisplacements, GivenSingularStiffnessMatrix_WhenSolving_ExpectRuntimeEr
     Eigen::VectorXd reducedForce(2);
     reducedForce << 1.0, 2.0;
 
-    EXPECT_THROW(SolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForce), std::runtime_error);
+    EXPECT_THROW(StructuralSolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForce), std::runtime_error);
 }
 
 TEST(FullDisplacementVector, GivenFreeAndConstrainedDisplacements_WhenCreatingVector_ExpectValuesAtGlobalDofs)
@@ -125,7 +126,7 @@ TEST(FullDisplacementVector, GivenFreeAndConstrainedDisplacements_WhenCreatingVe
         {5, 0.0}
     };
 
-    Eigen::VectorXd actual = SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs);
+    Eigen::VectorXd actual = StructuralSolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs);
 
     Eigen::VectorXd expected(6);
     expected << 0.1, 1.1, -0.2, -2.2, 0.3, 0.0;
@@ -147,7 +148,7 @@ TEST(FullDisplacementVector, GivenAllDofsFree_WhenCreatingVector_ExpectFreeValue
 
     std::map<int, double> prescribedDofs;
 
-    Eigen::VectorXd actual = SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs);
+    Eigen::VectorXd actual = StructuralSolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs);
 
     ASSERT_EQ(actual.size(), 4);
     EXPECT_DOUBLE_EQ(actual[0], -1.0);
@@ -169,7 +170,7 @@ TEST(FullDisplacementVector, GivenAllDofsConstrained_WhenCreatingVector_ExpectPr
         {2, 0.0}
     };
 
-    Eigen::VectorXd actual = SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs);
+    Eigen::VectorXd actual = StructuralSolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs);
 
     ASSERT_EQ(actual.size(), 3);
     EXPECT_DOUBLE_EQ(actual[0], 1.0);
@@ -191,7 +192,7 @@ TEST(FullDisplacementVector, GivenFreeDofsInNonascendingOrder_WhenCreatingVector
         {2, 0.0}
     };
 
-    Eigen::VectorXd actual = SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs);
+    Eigen::VectorXd actual = StructuralSolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs);
 
     Eigen::VectorXd expected(4);
     expected << -2.0, 0.5, 0.0, 7.0;
@@ -210,7 +211,7 @@ TEST(FullDisplacementVector, GivenZeroDofs_WhenCreatingVector_ExpectEmptyVector)
     Eigen::VectorXd freeDisplacements(0);
     std::map<int, double> prescribedDofs;
 
-    Eigen::VectorXd actual = SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs);
+    Eigen::VectorXd actual = StructuralSolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs);
 
     EXPECT_EQ(actual.size(), 0);
 }
@@ -228,7 +229,7 @@ TEST(FullDisplacementVector, GivenMismatchedFreeDofAndValueCounts_WhenCreatingVe
         {3, 0.0}
     };
 
-    EXPECT_THROW(SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs), std::invalid_argument);
+    EXPECT_THROW(StructuralSolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs), std::invalid_argument);
 }
 
 TEST(FullDisplacementVector, GivenOutOfRangeFreeDof_WhenCreatingVector_ExpectOutOfRange)
@@ -241,7 +242,7 @@ TEST(FullDisplacementVector, GivenOutOfRangeFreeDof_WhenCreatingVector_ExpectOut
 
     std::map<int, double> prescribedDofs{{3, 0.0}};
 
-    EXPECT_THROW(SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs), std::out_of_range);
+    EXPECT_THROW(StructuralSolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs), std::out_of_range);
 }
 
 TEST(FullDisplacementVector, GivenOutOfRangePrescribedDof_WhenCreatingVector_ExpectOutOfRange)
@@ -254,7 +255,7 @@ TEST(FullDisplacementVector, GivenOutOfRangePrescribedDof_WhenCreatingVector_Exp
 
     std::map<int, double> prescribedDofs{{4, 0.0}};
 
-    EXPECT_THROW(SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs), std::out_of_range);
+    EXPECT_THROW(StructuralSolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs), std::out_of_range);
 }
 
 TEST(FullDisplacementVector, GivenDofListedAsBothFreeAndPrescribed_WhenCreatingVector_ExpectInvalidArgument)
@@ -270,7 +271,7 @@ TEST(FullDisplacementVector, GivenDofListedAsBothFreeAndPrescribed_WhenCreatingV
         {3, 0.0}
     };
 
-    EXPECT_THROW(SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs), std::invalid_argument);
+    EXPECT_THROW(StructuralSolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs), std::invalid_argument);
 }
 
 TEST(FullDisplacementVector, GivenDuplicateFreeDof_WhenCreatingVector_ExpectInvalidArgument)
@@ -283,7 +284,7 @@ TEST(FullDisplacementVector, GivenDuplicateFreeDof_WhenCreatingVector_ExpectInva
 
     std::map<int, double> prescribedDofs{{1, 0.0}};
 
-    EXPECT_THROW(SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs), std::invalid_argument);
+    EXPECT_THROW(StructuralSolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs), std::invalid_argument);
 }
 
 TEST(FullDisplacementVector, GivenDofMissingFromFreeAndPrescribedSets_WhenCreatingVector_ExpectInvalidArgument)
@@ -296,5 +297,5 @@ TEST(FullDisplacementVector, GivenDofMissingFromFreeAndPrescribedSets_WhenCreati
 
     std::map<int, double> prescribedDofs{{2, 0.0}};
 
-    EXPECT_THROW(SolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs), std::invalid_argument);
+    EXPECT_THROW(StructuralSolverHelpers::create_full_displacement_vector(globalStiffness, freeDofs, freeDisplacements, prescribedDofs), std::invalid_argument);
 }

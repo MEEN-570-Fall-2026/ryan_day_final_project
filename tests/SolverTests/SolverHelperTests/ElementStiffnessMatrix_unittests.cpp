@@ -1,5 +1,6 @@
 #include "gtest/gtest.h"
 #include "SolverHelpers.hpp"
+#include "StructuralSolverHelpers.hpp"
 #include "Point.hpp"
 #include "Tetrahedron.hpp"
 #include "materials/IsotropicMaterial.hpp"
@@ -54,7 +55,7 @@ TEST(ElementStiffnessMatrix, GivenAUnitTetrahedronAndAnIsotropicMaterial_WhenCom
     double volume = 1.0 / 6.0;
     Eigen::Matrix<double, 12, 12> expectedMatrix = volume * B.transpose() * D * B;
 
-    Eigen::Matrix<double, 12, 12> actualMatrix = SolverHelpers::compute_element_stiffness_matrix(tet, material);
+    Eigen::Matrix<double, 12, 12> actualMatrix = StructuralSolverHelpers::compute_element_stiffness_matrix(tet, material);
 
     for (int row = 0; row < 12; ++row)
     {
@@ -74,7 +75,7 @@ TEST(ElementStiffnessMatrix, GivenAUnitTetrahedronAndAMaterial_WhenComputingStif
     material.set_modulus_of_elasticity(1.0);
 
     const Eigen::Matrix<double, 12, 12> stiffness =
-        SolverHelpers::compute_element_stiffness_matrix(tet, material);
+        StructuralSolverHelpers::compute_element_stiffness_matrix(tet, material);
 
     for (int row = 0; row < 12; ++row) {
         for (int col = 0; col < 12; ++col) {
@@ -97,9 +98,9 @@ TEST(ElementStiffnessMatrix, GivenMaterialsWithSamePoissonsRatioAndDoubledModulu
     secondMaterial.set_modulus_of_elasticity(2.0);
 
     const auto firstMatrix =
-        SolverHelpers::compute_element_stiffness_matrix(tet, firstMaterial);
+        StructuralSolverHelpers::compute_element_stiffness_matrix(tet, firstMaterial);
     const auto secondMatrix =
-        SolverHelpers::compute_element_stiffness_matrix(tet, secondMaterial);
+        StructuralSolverHelpers::compute_element_stiffness_matrix(tet, secondMaterial);
 
     for (int row = 0; row < 12; ++row) {
         for (int col = 0; col < 12; ++col) {
@@ -118,7 +119,7 @@ TEST(ElementStiffnessMatrix, GivenATetrahedronAndAUniformTranslation_WhenApplyin
     material.set_modulus_of_elasticity(1.0);
 
     const Eigen::Matrix<double, 12, 12> stiffness =
-        SolverHelpers::compute_element_stiffness_matrix(tet, material);
+        StructuralSolverHelpers::compute_element_stiffness_matrix(tet, material);
 
     Eigen::Matrix<double, 12, 1> displacements;
     for (int node = 0; node < 4; ++node) {
@@ -142,9 +143,9 @@ TEST(ElementStiffnessMatrix, GivenAUniformlyScaledTetrahedronAndAMaterial_WhenCo
     material.set_modulus_of_elasticity(1.0);
 
     const auto unitMatrix =
-        SolverHelpers::compute_element_stiffness_matrix(unitTet, material);
+        StructuralSolverHelpers::compute_element_stiffness_matrix(unitTet, material);
     const auto scaledMatrix =
-        SolverHelpers::compute_element_stiffness_matrix(scaledTet, material);
+        StructuralSolverHelpers::compute_element_stiffness_matrix(scaledTet, material);
 
     for (int row = 0; row < 12; ++row) {
         for (int col = 0; col < 12; ++col) {
@@ -163,7 +164,7 @@ TEST(ElementStiffnessMatrix, GivenAUnitTetrahedronAndANodalDisplacement_WhenComp
     material.set_modulus_of_elasticity(1.0);
 
     const Eigen::Matrix<double, 12, 12> stiffness =
-        SolverHelpers::compute_element_stiffness_matrix(tet, material);
+        StructuralSolverHelpers::compute_element_stiffness_matrix(tet, material);
 
     Eigen::Matrix<double, 12, 1> displacements;
     for (int i = 0; i < 12; ++i) {

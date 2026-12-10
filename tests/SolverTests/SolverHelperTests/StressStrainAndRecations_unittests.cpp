@@ -2,6 +2,7 @@
 #include <Eigen/Dense>
 #include "Tetrahedron.hpp"
 #include "SolverHelpers.hpp"
+#include "StructuralSolverHelpers.hpp"
 
 TEST(ElementStrain, GivenLinearExtensionInX_WhenComputingStrain_ExpectKnownXStrain)
 {
@@ -21,7 +22,7 @@ TEST(ElementStrain, GivenLinearExtensionInX_WhenComputingStrain_ExpectKnownXStra
         0.0, 0.0, 0.0,  
         0.0, 0.0, 0.0; 
 
-    Eigen::Matrix<double, 6, 1> actual = SolverHelpers::compute_element_strain(tet, elementDisplacements);
+    Eigen::Matrix<double, 6, 1> actual = StructuralSolverHelpers::compute_element_strain(tet, elementDisplacements);
 
     Eigen::Matrix<double, 6, 1> expected;
     expected << 0.01, 0.0, 0.0, 0.0, 0.0, 0.0;
@@ -50,7 +51,7 @@ TEST(ElementStrain, GivenRigidTranslation_WhenComputingStrain_ExpectZeroStrain)
         2.0, -1.0, 0.5,
         2.0, -1.0, 0.5;
 
-    const Eigen::Matrix<double, 6, 1> actual = SolverHelpers::compute_element_strain(tet, elementDisplacements);
+    const Eigen::Matrix<double, 6, 1> actual = StructuralSolverHelpers::compute_element_strain(tet, elementDisplacements);
 
     EXPECT_NEAR(actual.norm(), 0.0, 1e-12);
 }
@@ -75,7 +76,7 @@ TEST(ElementStrain, GivenRigidRotationAboutZ_WhenComputingStrain_ExpectZeroStrai
         -omega, 0.0, 0.0,
          0.0, 0.0, 0.0;
 
-    const Eigen::Matrix<double, 6, 1> actual = SolverHelpers::compute_element_strain(tet, elementDisplacements);
+    const Eigen::Matrix<double, 6, 1> actual = StructuralSolverHelpers::compute_element_strain(tet, elementDisplacements);
 
     EXPECT_NEAR(actual.norm(), 0.0, 1e-12);
 }
@@ -98,7 +99,7 @@ TEST(ElementStrain, GivenGeneralLinearDisplacementField_WhenComputingStrain_Expe
         0.02, 0.05, 0.08, 
         0.03, 0.06, 0.09; 
 
-    const Eigen::Matrix<double, 6, 1> actual = SolverHelpers::compute_element_strain(tet, elementDisplacements);
+    const Eigen::Matrix<double, 6, 1> actual = StructuralSolverHelpers::compute_element_strain(tet, elementDisplacements);
 
     Eigen::Matrix<double, 6, 1> expected;
     expected << 0.01, 0.05, 0.09, 0.06, 0.14, 0.10;
@@ -127,7 +128,7 @@ TEST(ElementStrain, GivenScaledTetrahedronWithLinearXExtension_WhenComputingStra
         0.0, 0.0, 0.0,
         0.0, 0.0, 0.0;
 
-    const Eigen::Matrix<double, 6, 1> actual = SolverHelpers::compute_element_strain(tet, elementDisplacements);
+    const Eigen::Matrix<double, 6, 1> actual = StructuralSolverHelpers::compute_element_strain(tet, elementDisplacements);
 
     Eigen::Matrix<double, 6, 1> expected;
     expected << 0.01, 0.0, 0.0, 0.0, 0.0, 0.0;
@@ -159,7 +160,7 @@ TEST(ElementStress, GivenPureXStrainInIsotropicMaterial_WhenComputingStress_Expe
         0.0,   0.0, 0.0, 
         0.0,   0.0, 0.0; 
 
-    Eigen::Matrix<double, 6, 1> actual = SolverHelpers::compute_element_stress(tet, elementDisplacements, material);
+    Eigen::Matrix<double, 6, 1> actual = StructuralSolverHelpers::compute_element_stress(tet, elementDisplacements, material);
 
     Eigen::Matrix<double, 6, 1> expected;
     expected << 0.24, 0.08, 0.08, 0.0, 0.0, 0.0;
@@ -192,7 +193,7 @@ TEST(ElementStress, GivenUniaxialStressState_WhenComputingStress_ExpectLateralSt
         0.0,       0.0,      -0.00025;
 
     Eigen::Matrix<double, 6, 1> actual =
-        SolverHelpers::compute_element_stress(tet, elementDisplacements, material);
+        StructuralSolverHelpers::compute_element_stress(tet, elementDisplacements, material);
 
     Eigen::Matrix<double, 6, 1> expected;
     expected << 0.2, 0.0, 0.0, 0.0, 0.0, 0.0;
@@ -223,7 +224,7 @@ TEST(ElementStress, GivenPureXYShear_WhenComputingStress_ExpectXYShearStress)
         0.002, 0.0, 0.0,
         0.0,   0.0, 0.0;
 
-    Eigen::Matrix<double, 6, 1> actual = SolverHelpers::compute_element_stress(tet, elementDisplacements, material);
+    Eigen::Matrix<double, 6, 1> actual = StructuralSolverHelpers::compute_element_stress(tet, elementDisplacements, material);
 
     Eigen::Matrix<double, 6, 1> expected;
     expected << 0.0, 0.0, 0.0, 0.16, 0.0, 0.0;
@@ -254,7 +255,7 @@ TEST(ElementStress, GivenRigidTranslation_WhenComputingStress_ExpectZeroStress)
         2.0, -1.0, 0.5,
         2.0, -1.0, 0.5;
 
-    Eigen::Matrix<double, 6, 1> actual = SolverHelpers::compute_element_stress(tet, elementDisplacements, material);
+    Eigen::Matrix<double, 6, 1> actual = StructuralSolverHelpers::compute_element_stress(tet, elementDisplacements, material);
 
     EXPECT_NEAR(actual.norm(), 0.0, 1e-12);
 }
@@ -276,7 +277,7 @@ TEST(ReactionForceVector, GivenOneConstrainedDof_WhenComputingReactions_ExpectSu
 
     std::map<int, double> constrainedDofs{{0, 0.0}};
 
-    Eigen::VectorXd actual = SolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs);
+    Eigen::VectorXd actual = StructuralSolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs);
 
     ASSERT_EQ(actual.size(), 2);
     EXPECT_DOUBLE_EQ(actual[0], -6.0); 
@@ -300,7 +301,7 @@ TEST(ReactionForceVector, GivenNoConstrainedDofs_WhenComputingReactions_ExpectZe
 
     std::map<int, double> constrainedDofs;
 
-    Eigen::VectorXd actual = SolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs);
+    Eigen::VectorXd actual = StructuralSolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs);
 
     ASSERT_EQ(actual.size(), 2);
     EXPECT_DOUBLE_EQ(actual[0], 0.0);
@@ -327,7 +328,7 @@ TEST(ReactionForceVector, GivenAllDofsConstrained_WhenComputingReactions_ExpectR
         {1, 2.0}
     };
 
-    Eigen::VectorXd actual = SolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs);
+    Eigen::VectorXd actual = StructuralSolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs);
 
     ASSERT_EQ(actual.size(), 2);
     EXPECT_DOUBLE_EQ(actual[0], 0.0);
@@ -355,7 +356,7 @@ TEST(ReactionForceVector, GivenMultipleConstrainedDofs_WhenComputingReactions_Ex
         {2, 2.0}
     };
 
-    Eigen::VectorXd actual = SolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs);
+    Eigen::VectorXd actual = StructuralSolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs);
 
     ASSERT_EQ(actual.size(), 3);
     EXPECT_NEAR(actual[0], 0.8, 1e-12);
@@ -380,7 +381,7 @@ TEST(ReactionForceVector, GivenForceAppliedAtConstrainedDof_WhenComputingReactio
 
     std::map<int, double> constrainedDofs{{0, 0.0}};
 
-    Eigen::VectorXd actual = SolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs);
+    Eigen::VectorXd actual = StructuralSolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs);
 
     ASSERT_EQ(actual.size(), 2);
     EXPECT_DOUBLE_EQ(actual[0], -5.0);
@@ -399,7 +400,7 @@ TEST(ReactionForceVector, GivenMismatchedVectorSizes_WhenComputingReactions_Expe
 
     std::map<int, double> constrainedDofs{{0, 0.0}};
 
-    EXPECT_THROW(SolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs), std::invalid_argument);
+    EXPECT_THROW(StructuralSolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs), std::invalid_argument);
 }
 
 TEST(ReactionForceVector, GivenOutOfRangeConstrainedDof_WhenComputingReactions_ExpectOutOfRange)
@@ -414,5 +415,5 @@ TEST(ReactionForceVector, GivenOutOfRangeConstrainedDof_WhenComputingReactions_E
 
     std::map<int, double> constrainedDofs{{2, 0.0}};
 
-    EXPECT_THROW(SolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs), std::out_of_range);
+    EXPECT_THROW(StructuralSolverHelpers::create_reaction_force_vector(globalStiffness, displacements, globalForce, constrainedDofs), std::out_of_range);
 }

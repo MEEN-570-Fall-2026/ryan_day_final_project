@@ -1,6 +1,6 @@
 #include "gtest/gtest.h"
 #include "materials/IsotropicMaterial.hpp"
-#include "mesher.hpp"
+#include "Mesher.hpp"
 
 #include <Eigen/Dense>
 #include "UnassignedMaterialException.hpp"
