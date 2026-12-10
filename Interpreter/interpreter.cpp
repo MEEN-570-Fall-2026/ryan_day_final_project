@@ -1,7 +1,6 @@
 #include "Interpreter.hpp"
 #include <algorithm>
 #include "ObjectFactory.hpp"
-#include <iostream>
 #include "ViewerAPI.hpp"
 #include "InterpreterException.hpp"
 #include "constraints/structural/StructuralPointConstraint.hpp"
@@ -11,16 +10,15 @@ Interpreter::Interpreter(Context* context) : context{context}
 {
 }
 
-void Interpreter::interpret_trees(std::vector<ParseTree> trees)
+void Interpreter::interpret_trees(const std::vector<ParseTree>& trees)
 {
-    for (ParseTree tree : trees)
+    for (const ParseTree& tree : trees)
     {
-        std::cout << "Interpreting tree: " << tree.to_string() << std::endl;
         interpret(tree);
     }
 }
 
-void Interpreter::interpret(ParseTree tree)
+void Interpreter::interpret(const ParseTree& tree)
 {
     ParseNode* head = tree.get_head_node();
     evaluate_node(head);
@@ -122,32 +120,30 @@ RuntimeValue Interpreter::evaluate_member_method_node(ParseNode* node)
     {
         args.push_back(evaluate_node(child.get()));
     }
-    RuntimeValue memberObject = args[0];
+    if (args.empty())
+    {
+        throw std::runtime_error("Member method call is missing its object");
+    }
+    RuntimeValue memberObject = args.front();
+    const std::string method = node->get_value()->getTokenText();
     if (memberObject.is<RuntimeValue::ViewerAPIPointer>())
     {
         auto retrieved = memberObject.as<RuntimeValue::ViewerAPIPointer>();
         auto storedObject = std::dynamic_pointer_cast<ViewerAPI>(retrieved);
-        std::string method = node->get_value()->getTokenText();
-        if (!args.empty()) {
-            args.erase(args.begin());
-        }
+        args.erase(args.begin());
         return storedObject->invoke(method, args);
     }
     else if (memberObject.is<RuntimeValue::MesherPointer>())
     {
         auto retrieved = memberObject.as<RuntimeValue::MesherPointer>();
         auto storedObject = std::dynamic_pointer_cast<Mesher>(retrieved);
-        std::string method = node->get_value()->getTokenText();
         return storedObject->invoke(method, args);
     }
     else if (memberObject.is<RuntimeValue::StructuralSolverPointer>())
     {
         auto retrieved = memberObject.as<RuntimeValue::StructuralSolverPointer>();
         auto storedObject = std::dynamic_pointer_cast<StructuralSolver>(retrieved);
-        std::string method = node->get_value()->getTokenText();
-        if (!args.empty()) {
-            args.erase(args.begin());
-        }
+        args.erase(args.begin());
         return storedObject->invoke(method, args);
     }
     else if (memberObject.is<RuntimeValue::SolutionPointer>())
@@ -158,31 +154,24 @@ RuntimeValue Interpreter::evaluate_member_method_node(ParseNode* node)
         {
             throw std::runtime_error("Unsupported solution type for method: " + node->get_value()->getTokenText());
         }
-        std::string method = node->get_value()->getTokenText();
-        if (!args.empty()) {
-            args.erase(args.begin());
-        }
+        args.erase(args.begin());
         return storedObject->invoke(method, args);
     }
     else 
     {
         auto retrieved = memberObject.as<RuntimeValue::CADObjectPointer>();
-        std::string method = node->get_value()->getTokenText();
-        if (!args.empty()) {
-            args.erase(args.begin());
-        }
+        args.erase(args.begin());
         return find_cad_object_invoke(retrieved, method, args);
     }
 }
 
 RuntimeValue Interpreter::evaluate_vector_node(ParseNode* node)
 {
-    std::string vectorLabel = node->get_value()->getTokenText();
     std::vector<RuntimeValue> runtimeVector;
     const auto& children = node->get_children();
-    for (int i = 0; i < children.size(); i++)
+    for (const auto& child : children)
     {
-        runtimeVector.push_back(evaluate_argument_node(children[i].get()));
+        runtimeVector.push_back(evaluate_argument_node(child.get()));
     }
     return RuntimeValue{runtimeVector};
 }
@@ -226,21 +215,21 @@ RuntimeValue Interpreter::evaluate_index_node(ParseNode* node)
     throw std::runtime_error("Cannot index non-vector value: " + vectorName);
 }
 
-RuntimeValue Interpreter::find_cad_object_invoke(std::shared_ptr<CADObject> CadObject, std::string method, std::vector<RuntimeValue> args)
+RuntimeValue Interpreter::find_cad_object_invoke(std::shared_ptr<CADObject> cadObject, std::string method, std::vector<RuntimeValue> args)
 {
-    if (auto storedObject = std::dynamic_pointer_cast<IsotropicMaterial>(CadObject); storedObject != nullptr)
+    if (auto storedObject = std::dynamic_pointer_cast<IsotropicMaterial>(cadObject); storedObject != nullptr)
     {
         return storedObject->invoke(method, args);
     }
-    else if (auto storedObject = std::dynamic_pointer_cast<StructuralPointConstraint>(CadObject); storedObject != nullptr)
+    else if (auto storedObject = std::dynamic_pointer_cast<StructuralPointConstraint>(cadObject); storedObject != nullptr)
     {
         return storedObject->invoke(method, args);
     }
-    else if (auto storedObject = std::dynamic_pointer_cast<PointLoad>(CadObject); storedObject != nullptr)
+    else if (auto storedObject = std::dynamic_pointer_cast<PointLoad>(cadObject); storedObject != nullptr)
     {
         return storedObject->invoke(method, args);
     }
-    else if (auto storedObject = std::dynamic_pointer_cast<Object3d>(CadObject); storedObject != nullptr)
+    else if (auto storedObject = std::dynamic_pointer_cast<Object3d>(cadObject); storedObject != nullptr)
     {
         return storedObject->invoke(method, args);
     }

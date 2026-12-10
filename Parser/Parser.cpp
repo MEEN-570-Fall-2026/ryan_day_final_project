@@ -7,8 +7,6 @@
 #include "parseTokens/VariableToken.hpp"
 #include "parseTokens/VectorToken.hpp"
 #include "parseTokens/IndexToken.hpp"
-#include <ranges>
-#include <string_view>
 #include <cctype>
 #include <fstream>
 
@@ -40,9 +38,9 @@ std::vector<ParseTree> Parser::parse(std::istream& inputStream)
         if (statement == "") continue;
         ParseNode* headNode = new ParseNode(new StartToken("StatementStart"), nullptr);
         ParseTree parseTree{headNode};
-        std::istringstream inputStream{statement};
-        parse_statement(headNode, inputStream);
-        parseTrees.push_back(parseTree);
+        std::istringstream statementStream{statement};
+        parse_statement(headNode, statementStream);
+        parseTrees.push_back(std::move(parseTree));
     }
     return parseTrees;
 }
@@ -55,24 +53,24 @@ void Parser::parse_statement(ParseNode* parentNode, std::istream& statement)
     {
         if (character == '(')
         {
-            parse_on_left_parenthases_delimeter(parentNode, statement, tokenText);
+            parse_on_left_parentheses_delimiter(parentNode, statement, tokenText);
         }
         else if (character == ')')
         {
-            parse_on_right_parenthases_delimeter(parentNode, statement, tokenText);
+            parse_on_right_parentheses_delimiter(parentNode, statement, tokenText);
             return;
         }
         else if (character == '.')
         {
-            parentNode = parse_on_dot_delimeter(parentNode, statement, tokenText);
+            parentNode = parse_on_dot_delimiter(parentNode, statement, tokenText);
         }
         else if (character == ',')
         {
-            parse_on_comma_delimeter(parentNode, statement, tokenText);
+            parse_on_comma_delimiter(parentNode, statement, tokenText);
         }
         else if (character == '=')
         {
-            parse_on_equals_delimeter(parentNode, statement, tokenText);
+            parse_on_equals_delimiter(parentNode, statement, tokenText);
         }
         else if (character == '[')
         {
@@ -90,16 +88,7 @@ void Parser::parse_statement(ParseNode* parentNode, std::istream& statement)
     parse_on_end_of_statement(parentNode, statement, tokenText);
 }
 
-void Parser::do_member_method_add(ParseNode* parentNode, std::string methodText)
-{
-    ParseNode* grandparentNode = parentNode->get_parent();
-    auto parentNodeUniquePtr = grandparentNode->pop_last_child();
-    grandparentNode->add_child(new MemberMethodToken(methodText));
-    ParseNode* memberMethodNode = grandparentNode->get_children().back().get();
-    memberMethodNode->add_child_from_node(std::move(parentNodeUniquePtr));
-}
-
-ParseNode* Parser::parse_on_dot_delimeter(ParseNode *parentNode, std::istream &inputStream, std::ostringstream &tokenText)
+ParseNode* Parser::parse_on_dot_delimiter(ParseNode *parentNode, std::istream &inputStream, std::ostringstream &tokenText)
 {
     const std::string previousToken = tokenText.str();
     const int nextChar = inputStream.peek();
@@ -107,7 +96,7 @@ ParseNode* Parser::parse_on_dot_delimeter(ParseNode *parentNode, std::istream &i
     const bool nextIsDigit = nextChar != std::char_traits<char>::eof() && std::isdigit(static_cast<unsigned char>(nextChar)) != 0;
     if (!previousIsDigit && !nextIsDigit)
     {
-        previousDelimeter = '.';
+        previousDelimiter = '.';
         std::string previousToken = tokenText.str();
         if (previousToken == "")
         {
@@ -127,18 +116,18 @@ ParseNode* Parser::parse_on_dot_delimeter(ParseNode *parentNode, std::istream &i
 }
 
 
-void Parser::parse_on_comma_delimeter(ParseNode* parentNode, std::istream& inputStream, std::ostringstream& tokenText)
+void Parser::parse_on_comma_delimiter(ParseNode* parentNode, std::istream& inputStream, std::ostringstream& tokenText)
 {
     if (tokenText.str() == "") return;
     parentNode->add_child(new ArgumentToken(tokenText.str()));
     tokenText.str("");
-    previousDelimeter = ',';
+    previousDelimiter = ',';
 }
 
-void Parser::parse_on_left_parenthases_delimeter(ParseNode* parentNode, std::istream& inputStream, std::ostringstream& tokenText)
+void Parser::parse_on_left_parentheses_delimiter(ParseNode* parentNode, std::istream& inputStream, std::ostringstream& tokenText)
 {
     ParseNode* callNode = nullptr;
-    if (previousDelimeter == '.')
+    if (previousDelimiter == '.')
     {
         parentNode->add_child(new MemberMethodToken(tokenText.str()));
         parentNode->swap_positions_with_last_child();
@@ -149,28 +138,28 @@ void Parser::parse_on_left_parenthases_delimeter(ParseNode* parentNode, std::ist
         parentNode->add_child(new ObjectToken(tokenText.str()));
         callNode = parentNode->get_children().back().get();
     }
-    previousDelimeter = '(';
+    previousDelimiter = '(';
     parse_statement(callNode, inputStream);
     tokenText.str("");
 }
 
-void Parser::parse_on_equals_delimeter(ParseNode* parentNode, std::istream& inputStream, std::ostringstream& tokenText)
+void Parser::parse_on_equals_delimiter(ParseNode* parentNode, std::istream& inputStream, std::ostringstream& tokenText)
 {
     parentNode->add_child(new VariableToken(tokenText.str()));
     ParseNode* newNode = parentNode->get_children().back().get();
-    previousDelimeter = '=';
+    previousDelimiter = '=';
     parse_statement(newNode, inputStream);
     tokenText.str("");
 }
 
-void Parser::parse_on_right_parenthases_delimeter(ParseNode *parentNode, std::istream &inputStream, std::ostringstream &tokenText)
+void Parser::parse_on_right_parentheses_delimiter(ParseNode *parentNode, std::istream &inputStream, std::ostringstream &tokenText)
 {
     if (tokenText.str() == "")
     {
         return;
     }
     parentNode->add_child(new ArgumentToken(tokenText.str()));
-    previousDelimeter = ')';
+    previousDelimiter = ')';
 }
 
 void Parser::parse_on_end_of_statement(ParseNode *parentNode, std::istream &inputStream, std::ostringstream &tokenText)

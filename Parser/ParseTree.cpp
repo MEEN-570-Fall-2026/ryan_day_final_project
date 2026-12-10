@@ -7,9 +7,9 @@ ParseTree::ParseTree(ParseNode* headNode) : headNode{headNode}
     update_leaf_nodes();
 }
 
-ParseNode* ParseTree::get_head_node()
+ParseNode* ParseTree::get_head_node() const
 {
-    return headNode;
+    return headNode.get();
 }
 
 std::map<ParseNode *, int> ParseTree::get_leaf_nodes()
@@ -56,7 +56,7 @@ void ParseTree::append_node_string(std::ostringstream& out,
                             ParseNode* node,
                             const std::string& prefix,
                             bool is_last,
-                            bool is_root)
+                            bool is_root) const
 {
     if (node == nullptr)
     {
@@ -83,17 +83,17 @@ void ParseTree::append_node_string(std::ostringstream& out,
     }
 }
 
-std::string ParseTree::to_string()
+std::string ParseTree::to_string() const
 {
     std::ostringstream out;
-    append_node_string(out, headNode, "", true, true);
+    append_node_string(out, headNode.get(), "", true, true);
     return out.str();
 }
 
 void ParseTree::update_leaf_nodes()
 {
     leafNodes.clear();
-    find_new_leaves(headNode, 0);
+    find_new_leaves(headNode.get(), 0);
 }
 
 void ParseTree::find_new_leaves(ParseNode* oldLeaf, int depth)

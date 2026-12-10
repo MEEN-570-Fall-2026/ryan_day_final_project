@@ -6,7 +6,6 @@
 #include "parseTokens/ArgumentToken.hpp"
 #include "parseTokens/MemberMethodToken.hpp"
 #include "parseTokens/ObjectToken.hpp"
-#include "parseTokens/ParseToken.hpp"
 #include "parseTokens/StartToken.hpp"
 #include "parseTokens/VariableToken.hpp"
 #include "parseTokens/VectorToken.hpp"
@@ -14,11 +13,7 @@
 #include "ParseTree.hpp"
 #include <format>
 
-
-#include <filesystem>
-#include <iostream>
-
-ParseTree constructTreeWithHead()
+ParseTree make_tree_with_head()
 {
     ParseToken* headToken = new StartToken("HeadToken");
     ParseNode* headNode = new ParseNode(headToken, nullptr);
@@ -26,7 +21,7 @@ ParseTree constructTreeWithHead()
 }
 
 
-ParseNode* addIterativeRightChildren(ParseTree& tree, int childrenLayers)
+ParseNode* append_right_branch(ParseTree& tree, int childrenLayers)
 {
     ParseNode* head = tree.get_head_node();
     ParseToken* rightToken = new ArgumentToken{"RightToken0"};
@@ -44,7 +39,7 @@ ParseNode* addIterativeRightChildren(ParseTree& tree, int childrenLayers)
 
 TEST(ParseTree, GivenAParseTree_WhenInitializingWithHead_ExpectHeadIsOnlyLeaf)
 {
-    ParseTree tree = constructTreeWithHead();
+    ParseTree tree = make_tree_with_head();
     std::map<ParseNode*, int> leaves = tree.get_leaf_nodes();
     ASSERT_EQ(leaves.size(), 1);
     ParseNode* head = tree.get_head_node();
@@ -67,7 +62,7 @@ TEST(ParseNode, GivenAParseNode_WhenAddingChildren_ExpectChildrenAddedCorrectly)
 
 TEST(ParseTree, GivenAParseTree_WhenAddingNewNodes_ExpectLeavesUpdate)
 {
-    ParseTree tree = constructTreeWithHead();
+    ParseTree tree = make_tree_with_head();
     ParseNode* head = tree.get_head_node();
     ParseToken* leafToken1 = new ArgumentToken("Leaf1");
     ParseToken* leafToken2 = new ArgumentToken("Leaf2");
@@ -84,11 +79,11 @@ TEST(ParseTree, GivenAParseTree_WhenAddingNewNodes_ExpectLeavesUpdate)
 
 TEST(ParseTree, GivenAParseTree_WhenAddingNewUnevenNodes_ExpectLeavesUpdateCorrectly)
 {
-    ParseTree tree = constructTreeWithHead();
+    ParseTree tree = make_tree_with_head();
     ParseNode* head = tree.get_head_node();
     ParseToken* leafTokenLeft = new ArgumentToken("LeafLeft");
     head->add_child(leafTokenLeft);
-    ParseNode* finalRightChild = addIterativeRightChildren(tree, 10);
+    ParseNode* finalRightChild = append_right_branch(tree, 10);
     std::map<ParseNode*, int> leaves = tree.get_leaf_nodes();
     ASSERT_EQ(leaves.size(), 2);
     const auto& children = head->get_children();
@@ -199,7 +194,7 @@ TEST(Parser, GivenAMultiLineArgumentInputString_WhenParsingInput_ExpectCorrectPa
     cubeToken->add_child(new ArgumentToken{"1"});
     cubeToken->add_child(new ArgumentToken{"1"});
 
-    ParseNode* headNode2 = new ParseNode(headToken, nullptr);
+    ParseNode* headNode2 = new ParseNode(new StartToken{"StatementStart"}, nullptr);
     ParseTree expectedParseTree2{headNode2};
     headNode2->add_child(new ObjectToken{"Point"});
     ParseNode* pointToken2 = headNode2->get_children().back().get();
@@ -207,7 +202,7 @@ TEST(Parser, GivenAMultiLineArgumentInputString_WhenParsingInput_ExpectCorrectPa
     pointToken2->add_child(new ArgumentToken{"1"});
     pointToken2->add_child(new ArgumentToken{"1"});
 
-    ParseNode* headNode3 = new ParseNode(headToken, nullptr);
+    ParseNode* headNode3 = new ParseNode(new StartToken{"StatementStart"}, nullptr);
     ParseTree expectedParseTree3{headNode3};
     headNode3->add_child(new ObjectToken{"Cube"});
     ParseNode* cubeToken3 = headNode3->get_children().back().get();
@@ -215,14 +210,8 @@ TEST(Parser, GivenAMultiLineArgumentInputString_WhenParsingInput_ExpectCorrectPa
     cubeToken3->add_child(new ArgumentToken{"2"});
     cubeToken3->add_child(new ArgumentToken{"3"});
 
-    std::cout << "Expected:\n" << expectedParseTree1.to_string() << std::endl;
-    std::cout << "Actual:\n" << parseTrees[0].to_string() << std::endl;
     ASSERT_EQ(expectedParseTree1, parseTrees[0]);
-    std::cout << "Expected:\n" << expectedParseTree2.to_string() << std::endl;
-    std::cout << "Actual:\n" << parseTrees[1].to_string() << std::endl;
     ASSERT_EQ(expectedParseTree2, parseTrees[1]);
-    std::cout << "Expected:\n" << expectedParseTree3.to_string() << std::endl;
-    std::cout << "Actual:\n" << parseTrees[2].to_string() << std::endl;
     ASSERT_EQ(expectedParseTree3, parseTrees[2]);
 }
 
@@ -289,8 +278,6 @@ TEST(Parser, GivenAMemberMethodCallInput_WhenParsingInput_ExpectCorrectParseTree
     translateNode->add_child(new ArgumentToken{"1"});
     translateNode->add_child(new ArgumentToken{"2"});
     translateNode->add_child(new ArgumentToken("3"));
-    std::cout << "Expected:\n" << expectedParseTree.to_string() << std::endl;
-    std::cout << "Actual:\n" << parseTrees[0].to_string() << std::endl;
     ASSERT_EQ(expectedParseTree, parseTrees[0]);
 }
 
@@ -308,8 +295,6 @@ TEST(Parser, GivenAMemberWithDecimals_WhenParsingInput_ExpectDecimalPointPreserv
     translateNode->add_child(new ArgumentToken{"1.23"});
     translateNode->add_child(new ArgumentToken{"2.0"});
     translateNode->add_child(new ArgumentToken(".3"));
-    std::cout << "Expected:\n" << expectedParseTree.to_string() << std::endl;
-    std::cout << "Actual:\n" << parseTrees[0].to_string() << std::endl;
     ASSERT_EQ(expectedParseTree, parseTrees[0]);
 }
 
@@ -332,8 +317,6 @@ TEST(Parser, GivenAnIntializedObjectAndMemberMethodInline_WhenParsingInput_Expec
     translateNode->add_child(new ArgumentToken("1"));
     translateNode->add_child(new ArgumentToken("1"));
     
-    std::cout << "Expected:\n" << expectedParseTree.to_string() << std::endl;
-    std::cout << "Actual:\n" << parseTrees[0].to_string() << std::endl;
 
     ASSERT_EQ(expectedParseTree, parseTrees[0]);
 }
@@ -341,7 +324,6 @@ TEST(Parser, GivenAnIntializedObjectAndMemberMethodInline_WhenParsingInput_Expec
 TEST(Parser, GivenATextFile_WhenParsingText_ExpectCorrectParseTree)
 {
     
-    std::cout << "\n\n" << std::filesystem::current_path() << "\n\n" << '\n';
 
     std::string filepath = "test_files/parserReadsFromFileTest.txt";
     Parser parser;
@@ -356,7 +338,7 @@ TEST(Parser, GivenATextFile_WhenParsingText_ExpectCorrectParseTree)
     cubeToken->add_child(new ArgumentToken{"1"});
     cubeToken->add_child(new ArgumentToken{"1"});
 
-    ParseNode* headNode2 = new ParseNode(headToken, nullptr);
+    ParseNode* headNode2 = new ParseNode(new StartToken{"StatementStart"}, nullptr);
     ParseTree expectedParseTree2{headNode2};
     headNode2->add_child(new ObjectToken{"Point"});
     ParseNode* pointToken2 = headNode2->get_children().back().get();
@@ -371,7 +353,6 @@ TEST(Parser, GivenATextFile_WhenParsingText_ExpectCorrectParseTree)
 TEST(Parser, GivenATextFileWithVariableAssignment_WhenParsingText_ExpectCorrectParseTree)
 {
     
-    std::cout << "\n\n" << std::filesystem::current_path() << "\n\n" << '\n';
 
     std::string filepath = "test_files/parserVariableTest.txt";
     Parser parser;
@@ -388,7 +369,7 @@ TEST(Parser, GivenATextFileWithVariableAssignment_WhenParsingText_ExpectCorrectP
     pointNode->add_child(new ArgumentToken{"1"});
     pointNode->add_child(new ArgumentToken{"1"});
 
-    ParseNode* headNode2 = new ParseNode(headToken, nullptr);
+    ParseNode* headNode2 = new ParseNode(new StartToken{"StatementStart"}, nullptr);
     ParseTree expectedParseTree2{headNode2};
     headNode2->add_child(new VariableToken{"theCube"});
     ParseNode* variableNode2 = headNode2->get_children().back().get();
@@ -399,11 +380,7 @@ TEST(Parser, GivenATextFileWithVariableAssignment_WhenParsingText_ExpectCorrectP
     cubeNode->add_child(new ArgumentToken{"1"});
     cubeNode->add_child(new ArgumentToken{"1"});
 
-    std::cout << "Expected:\n" << expectedParseTree1.to_string() << std::endl;
-    std::cout << "Actual:\n" << parseTrees[0].to_string() << std::endl;
     ASSERT_EQ(expectedParseTree1, parseTrees[0]);
-    std::cout << "Expected:\n" << expectedParseTree2.to_string() << std::endl;
-    std::cout << "Actual:\n" << parseTrees[1].to_string() << std::endl;
     ASSERT_EQ(expectedParseTree2, parseTrees[1]);
 }
 
@@ -420,8 +397,6 @@ TEST(Parser, GivenANumberStoredInAVariable_WhenParsingText_ExpectNumberStoredInV
     ParseNode* variableNode = headNode->get_children().back().get();
     variableNode->add_child(new ArgumentToken("1"));
 
-    std::cout << "Expected:\n" << expectedParseTree1.to_string() << std::endl;
-    std::cout << "Actual:\n" << parseTrees[0].to_string() << std::endl;
     ASSERT_EQ(expectedParseTree1, parseTrees[0]);
 }
 
@@ -438,8 +413,6 @@ TEST(Parser, GivenAnInputWithATab_WhenParsingText_ExpectTabIgnored)
     ParseNode* variableNode = headNode->get_children().back().get();
     variableNode->add_child(new ArgumentToken("1"));
 
-    std::cout << "Expected:\n" << expectedParseTree1.to_string() << std::endl;
-    std::cout << "Actual:\n" << parseTrees[0].to_string() << std::endl;
     ASSERT_EQ(expectedParseTree1, parseTrees[0]);
 }
 
@@ -456,8 +429,6 @@ TEST(Parser, GivenAnEmptyVectorInitialization_WhenParsingText_ExpectVectorInitia
     ParseNode* variableNode = headNode->get_children().back().get();
     variableNode->add_child(new VectorToken());
 
-    std::cout << "Expected:\n" << expectedParseTree1.to_string() << std::endl;
-    std::cout << "Actual:\n" << parseTrees[0].to_string() << std::endl;
     ASSERT_EQ(expectedParseTree1, parseTrees[0]);
 }
 
@@ -479,8 +450,6 @@ TEST(Parser, GivenAVectorWithArguments_WhenParsingText_ExpectVectorInitialized)
     vectorNode->add_child(new ArgumentToken("3"));
 
 
-    std::cout << "Expected:\n" << expectedParseTree1.to_string() << std::endl;
-    std::cout << "Actual:\n" << parseTrees[0].to_string() << std::endl;
     ASSERT_EQ(expectedParseTree1, parseTrees[0]);
 }
 
@@ -511,7 +480,5 @@ TEST(Parser, GivenAVectorWithArgumentsAndIndexing_WhenParsingText_ExpectCorrectI
     vectorNode2->add_child(new IndexToken("0"));
 
 
-    std::cout << "Expected:\n" << expectedParseTree1.to_string() << std::endl;
-    std::cout << "Actual:\n" << parseTrees[0].to_string() << std::endl;
     ASSERT_EQ(expectedParseTree1, parseTrees[0]);
 }

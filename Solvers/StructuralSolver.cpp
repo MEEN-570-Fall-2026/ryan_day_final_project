@@ -46,26 +46,36 @@ std::shared_ptr<Solution> StructuralSolver::solve_single_mesh(std::shared_ptr<Me
     Eigen::VectorXd globalForceVector = StructuralSolverHelpers::get_global_force_vector(loads, *mesh);
     std::vector<std::shared_ptr<PointConstraint>> constraints = get_mesh_constraints(mesh);
     std::map<int, double> constrainedDofs = StructuralSolverHelpers::create_constrained_dof_map(*mesh, constraints);
-    std::vector<int> freeDofs = StructuralSolverHelpers::create_free_dofs_list(globalStiffnessMatrix.rows(), constrainedDofs);
-    Eigen::SparseMatrix<double> freeStiffnessMatrix = StructuralSolverHelpers::create_free_stiffness_matrix(globalStiffnessMatrix, freeDofs);
-    Eigen::VectorXd reducedForceVector = StructuralSolverHelpers::create_reduced_force_vector(globalStiffnessMatrix, globalForceVector, freeDofs, constrainedDofs);
-    Eigen::VectorXd freeDisplacements = StructuralSolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForceVector);
-    Eigen::VectorXd fullDisplacementVector = StructuralSolverHelpers::create_full_displacement_vector(globalStiffnessMatrix, freeDofs, freeDisplacements, constrainedDofs);
-    std::vector<Eigen::Matrix<double, 6, 1>> stresses;
-    std::vector<Eigen::Matrix<double, 6, 1>> strains;
-    for (Tetrahedron tet : tets)
-    {
-        const auto dofs = StructuralSolverHelpers::compute_global_3_degrees_of_freedom_array(*mesh, tet);
-        Eigen::Matrix<double, 12, 1> elementDisplacements;
-        for (int i = 0; i < dofs.size(); ++i) 
-        {
-            elementDisplacements[static_cast<Eigen::Index>(i)] = fullDisplacementVector[dofs[i]];
-        }
-        strains.push_back(StructuralSolverHelpers::compute_element_strain(tet, elementDisplacements));
-        stresses.push_back(StructuralSolverHelpers::compute_element_stress(tet, elementDisplacements, material));
-    }
+    Eigen::VectorXd fullDisplacementVector = solve_displacements(globalStiffnessMatrix, globalForceVector, constrainedDofs);
+    ElementResponses responses = compute_element_responses(*mesh, tets, fullDisplacementVector, material);
     Eigen::VectorXd reactionForces = StructuralSolverHelpers::create_reaction_force_vector(globalStiffnessMatrix, fullDisplacementVector, globalForceVector, constrainedDofs);
-    return std::make_unique<StructuralSolution>(tets, mesh, strains, stresses, reactionForces, fullDisplacementVector);
+    return std::make_unique<StructuralSolution>(tets, mesh, responses.strains, responses.stresses, reactionForces, fullDisplacementVector);
+}
+
+Eigen::VectorXd StructuralSolver::solve_displacements(Eigen::SparseMatrix<double>& stiffnessMatrix, Eigen::VectorXd& forceVector, std::map<int, double> constrainedDofs)
+{
+    std::vector<int> freeDofs = StructuralSolverHelpers::create_free_dofs_list(stiffnessMatrix.rows(), constrainedDofs);
+    Eigen::SparseMatrix<double> freeStiffnessMatrix = StructuralSolverHelpers::create_free_stiffness_matrix(stiffnessMatrix, freeDofs);
+    Eigen::VectorXd reducedForceVector = StructuralSolverHelpers::create_reduced_force_vector(stiffnessMatrix, forceVector, freeDofs, constrainedDofs);
+    Eigen::VectorXd freeDisplacements = StructuralSolverHelpers::solve_for_free_displacements(freeStiffnessMatrix, reducedForceVector);
+    return StructuralSolverHelpers::create_full_displacement_vector(stiffnessMatrix, freeDofs, freeDisplacements, constrainedDofs);
+}
+
+StructuralSolver::ElementResponses StructuralSolver::compute_element_responses(Mesh& mesh, const std::vector<Tetrahedron>& tetrahedra, const Eigen::VectorXd& displacements, IsotropicMaterial& material)
+{
+    ElementResponses responses;
+    for (Tetrahedron tetrahedron : tetrahedra)
+    {
+        const auto dofs = StructuralSolverHelpers::compute_global_3_degrees_of_freedom_array(mesh, tetrahedron);
+        Eigen::Matrix<double, 12, 1> elementDisplacements;
+        for (int i = 0; i < dofs.size(); ++i)
+        {
+            elementDisplacements[static_cast<Eigen::Index>(i)] = displacements[dofs[i]];
+        }
+        responses.strains.push_back(StructuralSolverHelpers::compute_element_strain(tetrahedron, elementDisplacements));
+        responses.stresses.push_back(StructuralSolverHelpers::compute_element_stress(tetrahedron, elementDisplacements, material));
+    }
+    return responses;
 }
 
 RuntimeValue StructuralSolver::invoke(const std::string &method, const std::vector<RuntimeValue> &args)

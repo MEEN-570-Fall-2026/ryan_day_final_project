@@ -18,10 +18,23 @@ class StructuralSolver : public Solver {
         RuntimeValue invoke(const std::string& method, const std::vector<RuntimeValue>& args);
 
     private:
+        struct ElementResponses
+        {
+            std::vector<Eigen::Matrix<double, 6, 1>> strains;
+            std::vector<Eigen::Matrix<double, 6, 1>> stresses;
+        };
+
         std::map<std::shared_ptr<Mesh>, std::vector<PointLoad>> meshLoads;
         std::shared_ptr<Solution> solve_single_mesh(std::shared_ptr<Mesh> mesh);
-        
-
+        ElementResponses compute_element_responses(
+            Mesh& mesh,
+            const std::vector<Tetrahedron>& tetrahedra,
+            const Eigen::VectorXd& displacements,
+            IsotropicMaterial& material);
+        Eigen::VectorXd solve_displacements(
+            Eigen::SparseMatrix<double>& stiffnessMatrix,
+            Eigen::VectorXd& forceVector,
+            std::map<int, double> constrainedDofs);
 
 };
 

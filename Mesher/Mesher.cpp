@@ -2,7 +2,6 @@
 #include "Mesh.hpp"
 #include "Point.hpp"
 #include <memory>
-#include <iostream>
 
 std::shared_ptr<Mesh> Mesher::create_mesh(Object3d& geometry, double elementSizeX, double elementSizeY, double elementSizeZ)
 {
@@ -22,12 +21,14 @@ RuntimeValue Mesher::invoke(const std::string& method, const std::vector<Runtime
     if (method == "create_mesh" && args.size() == 5)
     {
         auto retrieved = args[1].as<RuntimeValue::CADObjectPointer>();
-        std::cout << "Runtime Error Afer Retrieved" << std::endl;
-        Object3d* storedObject = std::dynamic_pointer_cast<Object3d>(retrieved).get();
-        create_mesh(*storedObject, args[2].as_number(), args[3].as_number(), args[4].as_number());
+        auto geometry = std::dynamic_pointer_cast<Object3d>(retrieved);
+        if (!geometry)
+        {
+            throw std::runtime_error("create_mesh expects a 3D geometry object");
+        }
+        create_mesh(*geometry, args[2].as_number(), args[3].as_number(), args[4].as_number());
         return RuntimeValue{meshes.back()};
     }
-    std::cout << "Mesher Args Size " << std::to_string(args.size()) << std::endl;
     throw std::runtime_error("Unknown Mesher method " + method + " with supplied arguments!");
 }
 

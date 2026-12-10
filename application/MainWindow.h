@@ -12,11 +12,18 @@
 #include "VtkSceneRenderer.hpp"
 #include "ConsoleLogger.hpp"
 #include <memory>
+#include <string>
 #include "Mesher.hpp"
 
 namespace Ui {
   class MainWindow;
 }
+
+class vtkDataObject;
+class vtkDataSet;
+class vtkDataSetMapper;
+class vtkLookupTable;
+class vtkUnstructuredGrid;
 
 class MainWindow : public QMainWindow
 {
@@ -28,6 +35,11 @@ public:
 
 private:
   void setup_vtk_pipeline(VtkSceneRenderer* viewer);
+  void add_scene_to_renderer(vtkDataSet* scene, bool& displacementLegendAdded, bool& stressLegendAdded);
+  void add_mesh_edges(vtkUnstructuredGrid* grid);
+  bool configure_displacement_result(vtkUnstructuredGrid* grid, vtkDataSetMapper* mapper, bool& legendAdded);
+  bool configure_stress_result(vtkUnstructuredGrid* grid, vtkDataSetMapper* mapper, bool& legendAdded);
+  void add_scalar_legend(vtkLookupTable* lookupTable, const std::string& title);
   void setup_menu_bar();
   void setup_connections();
   void open_sample(const QString& filename);
@@ -45,8 +57,9 @@ private:
   QString openedFile;
 
   Parser parser;
-  Context* context = new Context{std::make_shared<VtkSceneRenderer>(), std::make_shared<Mesher>()};
-  Interpreter interpreter{context};
+  std::unique_ptr<Context> context = std::make_unique<Context>(
+      std::make_shared<VtkSceneRenderer>(), std::make_shared<Mesher>());
+  Interpreter interpreter{context.get()};
 
   std::unique_ptr<ConsoleLogger> logger;
 };

@@ -125,7 +125,7 @@ TEST(Interpreter, GivenAStoredObject_WhenUsingObjectValueForOtherObjectCreation_
     Interpreter interpreter{context};
     Parser parser;
     std::vector<ParseTree> trees = parser.parse_from_file(inputPath);
-    for (ParseTree tree : trees)
+    for (const ParseTree& tree : trees)
     {
         std::cout << "Tree:\n" << tree.to_string() << std::endl;
     }

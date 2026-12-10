@@ -53,7 +53,6 @@ MainWindow::MainWindow(QWidget* parent) :
 MainWindow::~MainWindow()
 {
   delete ui;
-  delete context;
 }
 
 void MainWindow::setup_vtk_pipeline(VtkSceneRenderer* viewer)
@@ -68,110 +67,128 @@ void MainWindow::setup_vtk_pipeline(VtkSceneRenderer* viewer)
     mRenderer = vtkSmartPointer<vtkRenderer>::New();
     window->AddRenderer(mRenderer);
     bool displacementLegendAdded = false;
-    bool stressXXLegendAdded = false;
+    bool stressLegendAdded = false;
     for (const auto& scene : sceneData)
     {
-        auto mapper = vtkSmartPointer<vtkDataSetMapper>::New();
-        mapper->SetInputData(scene);
-        auto actor = vtkSmartPointer<vtkActor>::New();
-        actor->SetMapper(mapper);
-        bool isDisplacementResult = false;
-        if (auto* grid = vtkUnstructuredGrid::SafeDownCast(scene.GetPointer()))
-        {
-          auto* scalars = grid->GetPointData()->GetScalars();
-          if (scalars && scalars->GetName() &&
-              std::string{scalars->GetName()} == "Displacement Magnitude")
-          {
-            isDisplacementResult = true;
-            auto lookupTable = vtkSmartPointer<vtkLookupTable>::New();
-            lookupTable->SetRange(scalars->GetRange());
-            lookupTable->Build();
-            mapper->SetLookupTable(lookupTable);
-            mapper->SetScalarModeToUsePointData();
-            mapper->SetColorModeToMapScalars();
-            mapper->SetScalarRange(scalars->GetRange());
-
-            if (!displacementLegendAdded)
-            {
-              auto scalarBar = vtkSmartPointer<vtkScalarBarActor>::New();
-              scalarBar->SetLookupTable(lookupTable);
-              scalarBar->SetUnconstrainedFontSize(true);
-              scalarBar->SetTitle("Displacement\nMagnitude");
-              scalarBar->GetTitleTextProperty()->SetFontSize(12);
-              scalarBar->SetNumberOfLabels(5);
-              scalarBar->SetPosition(0.84, 0.08);
-              scalarBar->SetWidth(0.10);
-              scalarBar->SetHeight(0.76);
-              scalarBar->GetTitleTextProperty()->SetColor(1.0, 1.0, 1.0);
-              scalarBar->GetLabelTextProperty()->SetColor(1.0, 1.0, 1.0);
-              mRenderer->AddActor(scalarBar);
-              displacementLegendAdded = true;
-            }
-          }
-
-          auto* cellScalars = grid->GetCellData()->GetScalars();
-          const std::string stressName = cellScalars && cellScalars->GetName()
-              ? cellScalars->GetName() : "";
-          std::string stressTitle;
-          if (stressName == "StressXX") stressTitle = "Stress XX";
-          else if (stressName == "StressYY") stressTitle = "Stress YY";
-          else if (stressName == "StressZZ") stressTitle = "Stress ZZ";
-          else if (stressName == "MaxPrincipalStress") stressTitle = "Maximum\nPrincipal\nStress";
-          if (cellScalars && !stressTitle.empty())
-          {
-            isDisplacementResult = true;
-            auto stressToPointData = vtkSmartPointer<vtkCellDataToPointData>::New();
-            stressToPointData->SetInputData(grid);
-            stressToPointData->PassCellDataOn();
-            mapper->SetInputConnection(stressToPointData->GetOutputPort());
-
-            const double* stressRange = cellScalars->GetRange();
-            auto lookupTable = vtkSmartPointer<vtkLookupTable>::New();
-            lookupTable->SetRange(stressRange);
-            lookupTable->SetHueRange(0.667, 0.0);
-            lookupTable->Build();
-            mapper->SetLookupTable(lookupTable);
-            mapper->SetScalarModeToUsePointData();
-            mapper->SetColorModeToMapScalars();
-            mapper->SetScalarRange(stressRange);
-
-            if (!stressXXLegendAdded)
-            {
-              auto scalarBar = vtkSmartPointer<vtkScalarBarActor>::New();
-              scalarBar->SetLookupTable(lookupTable);
-              scalarBar->SetUnconstrainedFontSize(true);
-              scalarBar->SetTitle(stressTitle.c_str());
-              scalarBar->GetTitleTextProperty()->SetFontSize(12);
-              scalarBar->SetNumberOfLabels(5);
-              scalarBar->SetPosition(0.84, 0.08);
-              scalarBar->SetWidth(0.10);
-              scalarBar->SetHeight(0.76);
-              scalarBar->GetTitleTextProperty()->SetColor(1.0, 1.0, 1.0);
-              scalarBar->GetLabelTextProperty()->SetColor(1.0, 1.0, 1.0);
-              mRenderer->AddActor(scalarBar);
-              stressXXLegendAdded = true;
-            }
-          }
-
-          auto edges = vtkSmartPointer<vtkExtractEdges>::New();
-          edges->SetInputData(grid);
-
-          auto edgeMapper = vtkSmartPointer<vtkPolyDataMapper>::New();
-          edgeMapper->SetInputConnection(edges->GetOutputPort());
-
-          auto edgeActor = vtkSmartPointer<vtkActor>::New();
-          edgeActor->SetMapper(edgeMapper);
-          edgeActor->GetProperty()->SetColor(1.0, 1.0, 1.0);
-          edgeActor->GetProperty()->SetLineWidth(1.0);
-
-          mRenderer->AddActor(edgeActor);
-        }
-        mRenderer->AddActor(actor);
-        actor->GetProperty()->SetOpacity(isDisplacementResult ? 1.0 : 0.5);
+        add_scene_to_renderer(scene.GetPointer(), displacementLegendAdded, stressLegendAdded);
     }
     mQVtkWidget->setRenderWindow(window);
     mRenderer->ResetCamera();
     window->Render();
+}
+
+void MainWindow::add_scene_to_renderer(vtkDataSet* scene, bool& displacementLegendAdded, bool& stressLegendAdded)
+{
+    auto mapper = vtkSmartPointer<vtkDataSetMapper>::New();
+    mapper->SetInputData(scene);
+    auto actor = vtkSmartPointer<vtkActor>::New();
+    actor->SetMapper(mapper);
+    bool isMesh = false;
+    bool isResult = false;
+    if (auto* grid = vtkUnstructuredGrid::SafeDownCast(scene))
+    {
+        isMesh = true;
+        const bool hasDisplacement = configure_displacement_result(grid, mapper, displacementLegendAdded);
+        const bool hasStress = configure_stress_result(grid, mapper, stressLegendAdded);
+        isResult = hasDisplacement || hasStress;
+        add_mesh_edges(grid);
+    }
+    mRenderer->AddActor(actor);
+    const double opacity = !isMesh || isResult ? 1.0 : 0.5;
+    actor->GetProperty()->SetOpacity(opacity);
+}
+
+bool MainWindow::configure_displacement_result(vtkUnstructuredGrid* grid, vtkDataSetMapper* mapper, bool& legendAdded)
+{
+    auto* scalars = grid->GetPointData()->GetScalars();
+    if (!scalars || !scalars->GetName() ||
+        std::string{scalars->GetName()} != "Displacement Magnitude")
+    {
+        return false;
+    }
+
+    auto lookupTable = vtkSmartPointer<vtkLookupTable>::New();
+    lookupTable->SetRange(scalars->GetRange());
+    lookupTable->Build();
+    mapper->SetLookupTable(lookupTable);
+    mapper->SetScalarModeToUsePointData();
+    mapper->SetColorModeToMapScalars();
+    mapper->SetScalarRange(scalars->GetRange());
+    if (!legendAdded)
+    {
+        add_scalar_legend(lookupTable, "Displacement\nMagnitude");
+        legendAdded = true;
+    }
+    return true;
+}
+
+bool MainWindow::configure_stress_result(vtkUnstructuredGrid* grid, vtkDataSetMapper* mapper, bool& legendAdded)
+{
+    auto* scalars = grid->GetCellData()->GetScalars();
+    if (!scalars || !scalars->GetName())
+    {
+        return false;
+    }
+
+    const std::string stressName = scalars->GetName();
+    std::string stressTitle;
+    if (stressName == "StressXX") stressTitle = "Stress XX";
+    else if (stressName == "StressYY") stressTitle = "Stress YY";
+    else if (stressName == "StressZZ") stressTitle = "Stress ZZ";
+    else if (stressName == "MaxPrincipalStress") stressTitle = "Maximum\nPrincipal\nStress";
+    if (stressTitle.empty())
+    {
+        return false;
+    }
+
+    auto stressToPointData = vtkSmartPointer<vtkCellDataToPointData>::New();
+    stressToPointData->SetInputData(grid);
+    stressToPointData->PassCellDataOn();
+    mapper->SetInputConnection(stressToPointData->GetOutputPort());
+    const double* stressRange = scalars->GetRange();
+    auto lookupTable = vtkSmartPointer<vtkLookupTable>::New();
+    lookupTable->SetRange(stressRange);
+    lookupTable->SetHueRange(0.667, 0.0);
+    lookupTable->Build();
+    mapper->SetLookupTable(lookupTable);
+    mapper->SetScalarModeToUsePointData();
+    mapper->SetColorModeToMapScalars();
+    mapper->SetScalarRange(stressRange);
+    if (!legendAdded)
+    {
+        add_scalar_legend(lookupTable, stressTitle);
+        legendAdded = true;
+    }
+    return true;
+}
+
+void MainWindow::add_scalar_legend(vtkLookupTable* lookupTable, const std::string& title)
+{
+    auto scalarBar = vtkSmartPointer<vtkScalarBarActor>::New();
+    scalarBar->SetLookupTable(lookupTable);
+    scalarBar->SetUnconstrainedFontSize(true);
+    scalarBar->SetTitle(title.c_str());
+    scalarBar->GetTitleTextProperty()->SetFontSize(12);
+    scalarBar->SetNumberOfLabels(5);
+    scalarBar->SetPosition(0.84, 0.08);
+    scalarBar->SetWidth(0.10);
+    scalarBar->SetHeight(0.76);
+    scalarBar->GetTitleTextProperty()->SetColor(1.0, 1.0, 1.0);
+    scalarBar->GetLabelTextProperty()->SetColor(1.0, 1.0, 1.0);
+    mRenderer->AddActor(scalarBar);
+}
+
+void MainWindow::add_mesh_edges(vtkUnstructuredGrid* grid)
+{
+    auto edges = vtkSmartPointer<vtkExtractEdges>::New();
+    edges->SetInputData(grid);
+    auto edgeMapper = vtkSmartPointer<vtkPolyDataMapper>::New();
+    edgeMapper->SetInputConnection(edges->GetOutputPort());
+    auto edgeActor = vtkSmartPointer<vtkActor>::New();
+    edgeActor->SetMapper(edgeMapper);
+    edgeActor->GetProperty()->SetColor(1.0, 1.0, 1.0);
+    edgeActor->GetProperty()->SetLineWidth(1.0);
+    mRenderer->AddActor(edgeActor);
 }
 
 void MainWindow::setup_menu_bar()
@@ -242,10 +259,9 @@ void MainWindow::new_file()
 
 void MainWindow::run_code()
 {
-  delete context;
   std::shared_ptr<Mesher> mesher = std::make_shared<Mesher>();
-  context = new Context(std::make_shared<VtkSceneRenderer>(), mesher, std::make_shared<StructuralSolver>(*mesher));
-  interpreter = Interpreter(context);
+  context = std::make_unique<Context>(std::make_shared<VtkSceneRenderer>(), mesher, std::make_shared<StructuralSolver>(*mesher));
+  interpreter = Interpreter(context.get());
   try {
     std::string text = ui->codeEditor->toPlainText().toStdString();
     logger->log("Parsing code...");

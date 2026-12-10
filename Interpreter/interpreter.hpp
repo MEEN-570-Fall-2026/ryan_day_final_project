@@ -11,8 +11,8 @@
 class Interpreter {
     public:
         Interpreter(Context* context);
-        void interpret_trees(std::vector<ParseTree> trees);
-        void interpret(ParseTree tree);
+        void interpret_trees(const std::vector<ParseTree>& trees);
+        void interpret(const ParseTree& tree);
 
     private:
         std::map<std::string, Object3d*> objects3dVariableMap;
